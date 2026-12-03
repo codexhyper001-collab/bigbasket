@@ -1,0 +1,2622 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight-blue">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Spider-Man</title>
+
+  <!-- Critical Pre-Paint Auth Lock (prevents 1s main screen flash before Tailwind/JS loads) -->
+  <style id="auth-lock-style">
+    body.auth-locked {
+      background: #020617 !important;
+      overflow: hidden !important;
+    }
+    body.auth-locked .app-container,
+    body.auth-locked #drawer-panel,
+    body.auth-locked #drawer-backdrop,
+    body.auth-locked #toast-container {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    body.auth-locked #password-auth-overlay {
+      display: flex !important;
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 99999 !important;
+      align-items: center !important;
+      justify-content: center !important;
+      background: #020617 !important;
+    }
+  </style>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f5f3ff',
+              100: '#ede9fe',
+              200: '#ddd6fe',
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9',
+              900: '#4c1d95',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Firebase v9 Compat Libraries -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body class="bg-[#040714] text-slate-100 auth-locked">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"></div>
+
+  <!-- ================= DRAWER NAVIGATION ================= -->
+  <!-- Backdrop -->
+  <div id="drawer-backdrop" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 drawer-backdrop" onclick="closeDrawer()"></div>
+
+  <!-- Drawer Sidebar Panel -->
+  <aside id="drawer-panel" class="fixed top-0 bottom-0 left-0 w-[86%] max-w-[380px] bg-[#fafafa] z-50 shadow-2xl flex flex-col drawer-panel">
+    <!-- Drawer Top Profile Header -->
+    <div class="p-5 flex items-center justify-between border-b border-gray-100 bg-white">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-500 text-white font-extrabold text-xl flex items-center justify-center shadow-md shadow-purple-400/30 overflow-hidden shrink-0">
+          <img src="https://uploads.onecompiler.io/45awd59ur/1796239029879/2026-12-02%2011.16.54.jpg" class="w-full h-full object-cover" alt="Spider-Man Logo">
+        </div>
+        <div>
+          <h2 class="text-base font-bold text-gray-900 leading-tight profile-name-text">Spider-Man</h2>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span class="text-amber-500 text-xs">👑</span>
+            <span class="text-xs font-bold text-amber-600 profile-vip-text">VIP1</span>
+            <span class="text-gray-300 text-xs">•</span>
+            <span class="text-xs font-semibold text-purple-600">Premium</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Close Drawer Button -->
+      <button onclick="closeDrawer()" class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition-colors">
+        <i class="fa-solid fa-xmark text-sm"></i>
+      </button>
+    </div>
+
+    <!-- Drawer Navigation Items -->
+    <div class="flex-1 overflow-y-auto p-4 space-y-1.5">
+
+      <!-- 1. All Forms -->
+      <div onclick="handleDrawerItem('all-forms')" class="flex items-center justify-between p-3.5 rounded-2xl bg-white hover:bg-purple-50/50 cursor-pointer transition-all border border-gray-100/80 shadow-sm">
+        <div class="flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center">
+            <i class="fa-regular fa-file-lines text-base"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-xs text-gray-900">All Forms</h3>
+            <p class="text-[10px] text-gray-400 mt-0.5">View forms from all devices</p>
+          </div>
+        </div>
+        <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+      </div>
+
+      <!-- 2. Manage Links -->
+      <div onclick="handleDrawerItem('manage-links')" class="flex items-center justify-between p-3.5 rounded-2xl bg-white hover:bg-purple-50/50 cursor-pointer transition-all border border-gray-100/80 shadow-sm">
+        <div class="flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center">
+            <i class="fa-solid fa-link text-base"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-xs text-gray-900">Manage Links</h3>
+            <p class="text-[10px] text-gray-400 mt-0.5">View, revoke & manage device links</p>
+          </div>
+        </div>
+        <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+      </div>
+
+      <!-- 3. All Sent SMS -->
+      <div onclick="handleDrawerItem('all-sent-sms')" class="flex items-center justify-between p-3.5 rounded-2xl bg-white hover:bg-purple-50/50 cursor-pointer transition-all border border-gray-100/80 shadow-sm">
+        <div class="flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center">
+            <i class="fa-regular fa-paper-plane text-base"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-xs text-gray-900">All Sent SMS</h3>
+            <p class="text-[10px] text-gray-400 mt-0.5">View sent messages from all devices</p>
+          </div>
+        </div>
+        <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+      </div>
+
+      <!-- 4. Bulk SMS -->
+      <div onclick="handleDrawerItem('bulk-sms')" class="flex items-center justify-between p-3.5 rounded-2xl bg-white hover:bg-purple-50/50 cursor-pointer transition-all border border-gray-100/80 shadow-sm">
+        <div class="flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center">
+            <i class="fa-regular fa-paper-plane text-base"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-xs text-gray-900">Bulk SMS</h3>
+            <p class="text-[10px] text-gray-400 mt-0.5">Send SMS across multiple devices</p>
+          </div>
+        </div>
+        <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+      </div>
+
+      <!-- 5. Customize -->
+      <div onclick="handleDrawerItem('customize')" class="flex items-center justify-between p-3.5 rounded-2xl bg-white hover:bg-purple-50/50 cursor-pointer transition-all border border-gray-100/80 shadow-sm">
+        <div class="flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center">
+            <i class="fa-solid fa-palette text-base"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-xs text-gray-900">Customize</h3>
+            <p class="text-[10px] text-gray-400 mt-0.5">Colors, name & background</p>
+          </div>
+        </div>
+        <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+      </div>
+
+      <!-- 6. Login History -->
+      <div onclick="handleDrawerItem('login-history')" class="flex items-center justify-between p-3.5 rounded-2xl bg-white hover:bg-purple-50/50 cursor-pointer transition-all border border-gray-100/80 shadow-sm">
+        <div class="flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center">
+            <i class="fa-solid fa-clock-rotate-left text-base"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-xs text-gray-900">Login History</h3>
+            <p class="text-[10px] text-gray-400 mt-0.5">View all login sessions & IPs</p>
+          </div>
+        </div>
+        <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+      </div>
+
+      <!-- 7. About -->
+      <div onclick="handleDrawerItem('about')" class="flex items-center justify-between p-3.5 rounded-2xl bg-white hover:bg-purple-50/50 cursor-pointer transition-all border border-gray-100/80 shadow-sm">
+        <div class="flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center">
+            <i class="fa-solid fa-circle-info text-base"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-xs text-gray-900">About</h3>
+            <p class="text-[10px] text-gray-400 mt-0.5">Meet the team behind the panel</p>
+          </div>
+        </div>
+        <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+      </div>
+
+      <!-- 8. Export Data -->
+      <div onclick="handleDrawerItem('export-data')" class="flex items-center justify-between p-3.5 rounded-2xl bg-white hover:bg-purple-50/50 cursor-pointer transition-all border border-gray-100/80 shadow-sm">
+        <div class="flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center">
+            <i class="fa-solid fa-download text-base"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-xs text-gray-900">Export Data</h3>
+            <p class="text-[10px] text-gray-400 mt-0.5">Download devices, forms, SMS as JSON</p>
+          </div>
+        </div>
+        <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+      </div>
+
+      <!-- 9. Magic Clear -->
+      <div onclick="handleDrawerItem('magic-clear')" class="flex items-center justify-between p-3.5 rounded-2xl bg-white hover:bg-purple-50/50 cursor-pointer transition-all border border-gray-100/80 shadow-sm">
+        <div class="flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center">
+            <i class="fa-solid fa-wand-magic-sparkles text-base text-purple-600"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-xs text-gray-900">Magic Clear</h3>
+            <p class="text-[10px] text-gray-400 mt-0.5">Auto-remove devices with uninstalled app</p>
+          </div>
+        </div>
+        <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+      </div>
+
+      <!-- 10. Lock Admin -->
+      <div onclick="lockAdminPanel()" class="flex items-center justify-between p-3.5 rounded-2xl bg-white hover:bg-rose-50/50 cursor-pointer transition-all border border-gray-100/80 shadow-sm">
+        <div class="flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+            <i class="fa-solid fa-lock text-base"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-xs text-rose-600">Lock Admin</h3>
+            <p class="text-[10px] text-gray-400 mt-0.5">Require password to unlock</p>
+          </div>
+        </div>
+        <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ================= MOBILE APP SHELL CONTAINER ================= -->
+  <div class="app-container">
+
+
+
+    <!-- MAIN APP CONTENT PANES -->
+    <main class="flex-1 px-4 pt-4">
+
+      <!-- ================= 1. HOME TAB (Redesigned matching screenshot) ================= -->
+      <section id="tab-home" class="tab-content space-y-3.5">
+        <!-- Top Navigation Header with 3-line hamburger menu button -->
+        <header class="flex items-center justify-between py-1.5 px-0.5">
+          <div class="flex items-center gap-3">
+            <!-- 3-line hamburger menu button: Opens Drawer -->
+            <button onclick="openDrawer()" aria-label="Open Navigation Drawer" class="w-10 h-10 rounded-2xl bg-[#0c122c]/90 hover:bg-[#151f47] text-purple-300 hover:text-white border border-indigo-950/80 shadow-md flex items-center justify-center transition-all active:scale-95 group">
+              <i class="fa-solid fa-bars-staggered text-sm group-hover:scale-110 transition-transform"></i>
+            </button>
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center shadow-sm overflow-hidden shrink-0">
+                <img src="https://uploads.onecompiler.io/45awd59ur/1796239029879/2026-12-02%2011.16.54.jpg" class="w-full h-full object-cover" alt="Spider-Man Logo">
+              </div>
+              <div>
+                <h1 class="text-sm font-black text-white tracking-tight leading-none">Spider-Man</h1>
+                <span class="text-[9px] font-bold text-slate-400 tracking-widest uppercase">COMMAND CENTER</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white font-black flex items-center justify-center text-xs shadow-lg shadow-purple-600/30 border border-white/10 overflow-hidden shrink-0">
+              <img src="https://uploads.onecompiler.io/45awd59ur/1796239029879/2026-12-02%2011.16.54.jpg" class="w-full h-full object-cover" alt="Spider-Man Logo">
+            </div>
+            <!-- Settings Gear Button -->
+            <button onclick="switchTab('settings')" aria-label="Settings" class="w-9 h-9 rounded-2xl bg-[#0c122c]/90 hover:bg-[#151f47] text-slate-300 hover:text-white border border-indigo-950/80 shadow-md flex items-center justify-center transition-all active:scale-95">
+              <i class="fa-solid fa-gear text-xs"></i>
+            </button>
+          </div>
+        </header>
+
+        <!-- Welcome Profile Card (Hero Banner) -->
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0c122c] via-[#0b1028] to-[#070b1c] border border-indigo-950/80 p-5 shadow-2xl">
+          <!-- Background ambient lighting glow -->
+          <div class="absolute -top-12 -right-12 w-48 h-48 bg-purple-600/20 rounded-full blur-3xl pointer-events-none"></div>
+          <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-indigo-600/15 rounded-full blur-2xl pointer-events-none"></div>
+
+          <div class="relative z-10 flex items-center justify-between gap-2">
+            <!-- Left Column: User details -->
+            <div class="flex-1 min-w-0 pr-1">
+              <span class="text-[11px] sm:text-xs text-slate-400 font-medium tracking-wide block">Welcome back,</span>
+              
+              <div class="flex items-center gap-2 mt-1 flex-wrap">
+                <h2 class="text-xl sm:text-2xl font-black text-white tracking-tight leading-tight profile-name-text truncate">Spider-Man</h2>
+                <!-- VIP Badge -->
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-600/30 to-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-bold shadow-sm shadow-amber-950/40 shrink-0">
+                  <i class="fa-solid fa-crown text-amber-400 text-[10px]"></i>
+                  <span class="profile-vip-text">VIP 1</span>
+                </span>
+              </div>
+
+              <p class="text-[11px] text-slate-400 mt-2 font-normal leading-relaxed">
+                You have access to all features.
+              </p>
+
+              <!-- Access Expiry Pill -->
+              <div id="home-expiry-pill" class="inline-flex items-center gap-2 mt-3.5 px-3 py-1.5 rounded-full bg-[#0a1828]/90 border border-emerald-500/30 shadow-inner">
+                <i class="fa-solid fa-calendar-days text-emerald-400 text-xs"></i>
+                <span id="home-expiry-text" class="text-[11px] font-semibold text-emerald-300">Expired: --</span>
+              </div>
+            </div>
+
+            <!-- Right Column: 3D Holographic UI Tablet & Shield Graphic -->
+            <div class="shrink-0 w-32 sm:w-36 h-28 relative flex items-center justify-center">
+              <svg viewBox="0 0 160 130" class="w-full h-full drop-shadow-[0_10px_20px_rgba(124,58,237,0.35)]" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="tabletGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#1e2752" />
+                    <stop offset="100%" stop-color="#0e142e" />
+                  </linearGradient>
+                  <linearGradient id="topPillGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#ec4899" />
+                    <stop offset="100%" stop-color="#a855f7" />
+                  </linearGradient>
+                  <linearGradient id="shieldRimGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#60a5fa" />
+                    <stop offset="50%" stop-color="#818cf8" />
+                    <stop offset="100%" stop-color="#c084fc" />
+                  </linearGradient>
+                  <linearGradient id="shieldBodyGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#223377" />
+                    <stop offset="100%" stop-color="#10183b" />
+                  </linearGradient>
+                  <filter id="shieldGlow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                  </filter>
+                </defs>
+
+                <!-- Ambient Glow Circle -->
+                <circle cx="115" cy="65" r="40" fill="#8b5cf6" fill-opacity="0.25" filter="blur(16px)" />
+
+                <!-- Perspective Tablet Card -->
+                <g transform="translate(15, 12) skewY(-8) rotate(4)">
+                  <!-- Card Outer Frame -->
+                  <rect x="0" y="0" width="105" height="72" rx="12" fill="url(#tabletGrad)" stroke="#2b3b75" stroke-width="1.5" />
+                  
+                  <!-- Top Magenta/Purple Bar -->
+                  <rect x="8" y="10" width="48" height="6" rx="3" fill="url(#topPillGrad)" />
+                  
+                  <!-- Orange Status Pill -->
+                  <rect x="52" y="22" width="30" height="4" rx="2" fill="#f97316" />
+
+                  <!-- Grid / UI lines -->
+                  <rect x="8" y="22" width="18" height="3" rx="1.5" fill="#3b4b80" />
+                  <rect x="8" y="28" width="26" height="3" rx="1.5" fill="#2d3b66" />
+                  <rect x="8" y="34" width="22" height="3" rx="1.5" fill="#2d3b66" />
+                  <rect x="8" y="40" width="16" height="3" rx="1.5" fill="#2d3b66" />
+
+                  <!-- Circular Toggle with Cyan Checkmark -->
+                  <circle cx="56" cy="46" r="9" fill="#0d9488" fill-opacity="0.3" stroke="#14b8a6" stroke-width="1.2" />
+                  <path d="M53 46 L55 48 L59 44" stroke="#2dd4bf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+
+                  <!-- Circular Toggle with Blue Checkmark -->
+                  <circle cx="82" cy="46" r="9" fill="#1d4ed8" fill-opacity="0.3" stroke="#3b82f6" stroke-width="1.2" />
+                  <path d="M79 46 L81 48 L85 44" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </g>
+
+                <!-- 3D Glowing Shield in Foreground -->
+                <g transform="translate(98, 48)">
+                  <!-- Outer Shield Rim with metallic/neon stroke -->
+                  <path d="M 22 2 C 34 2, 42 7, 42 7 C 42 24, 34 40, 22 47 C 10 40, 2 24, 2 7 C 2 7, 10 2, 22 2 Z" 
+                        fill="url(#shieldBodyGrad)" 
+                        stroke="url(#shieldRimGrad)" 
+                        stroke-width="2.5" 
+                        filter="url(#shieldGlow)" />
+
+                  <!-- Inner Shield Depth -->
+                  <path d="M 22 6 C 31 6, 38 10, 38 10 C 38 23, 31 36, 22 42 C 13 36, 6 23, 6 10 C 6 10, 13 6, 22 6 Z" 
+                        fill="#151e47" 
+                        opacity="0.6" />
+
+                  <!-- Glowing Pink/Magenta Checkmark -->
+                  <path d="M 14 23 L 20 29 L 31 18" 
+                        stroke="#f43f5e" 
+                        stroke-width="3" 
+                        stroke-linecap="round" 
+                        stroke-linejoin="round" 
+                        filter="drop-shadow(0 0 4px #fb7185)" />
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4-Column Stats Row (1 Line on Mobile & Desktop) -->
+        <div class="grid grid-cols-4 gap-1.5 sm:gap-2.5">
+          <!-- Total Devices -->
+          <div class="p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-[#0c122c]/90 border border-indigo-950/80 shadow-md flex flex-col justify-between space-y-1 sm:space-y-2 hover:border-purple-600/40 transition-all min-w-0">
+            <div class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-purple-950/60 border border-purple-500/30 text-purple-400 flex items-center justify-center shadow-inner shrink-0">
+              <i class="fa-solid fa-mobile-screen text-xs sm:text-base"></i>
+            </div>
+            <div class="min-w-0">
+              <span class="text-[8px] sm:text-[10px] text-slate-400 font-medium block truncate">Total Devices</span>
+              <div id="stat-total-devices" class="text-sm sm:text-xl font-black text-white leading-tight mt-0.5">3</div>
+            </div>
+            <div class="flex items-center gap-1 text-[7.5px] sm:text-[10px] text-emerald-400 font-medium pt-0.5 truncate">
+              <span class="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400 shrink-0"></span>
+              <span id="stat-connected-sub" class="truncate">3 Connected</span>
+            </div>
+          </div>
+
+          <!-- Online -->
+          <div class="p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-[#0c122c]/90 border border-indigo-950/80 shadow-md flex flex-col justify-between space-y-1 sm:space-y-2 hover:border-teal-600/40 transition-all min-w-0">
+            <div class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-teal-950/60 border border-teal-500/30 text-teal-400 flex items-center justify-center shadow-inner shrink-0">
+              <i class="fa-solid fa-heart-pulse text-xs sm:text-base"></i>
+            </div>
+            <div class="min-w-0">
+              <span class="text-[8px] sm:text-[10px] text-slate-400 font-medium block truncate">Online</span>
+              <div id="stat-online-devices" class="text-sm sm:text-xl font-black text-white leading-tight mt-0.5">0</div>
+            </div>
+            <div class="flex items-center gap-1 text-[7.5px] sm:text-[10px] text-teal-400 font-medium pt-0.5 truncate">
+              <span class="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-teal-400 shadow-sm shadow-teal-400 shrink-0"></span>
+              <span class="truncate">Live Now</span>
+            </div>
+          </div>
+
+          <!-- Offline -->
+          <div class="p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-[#0c122c]/90 border border-indigo-950/80 shadow-md flex flex-col justify-between space-y-1 sm:space-y-2 hover:border-amber-600/40 transition-all min-w-0">
+            <div class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-amber-950/60 border border-amber-500/30 text-amber-400 flex items-center justify-center shadow-inner shrink-0">
+              <i class="fa-solid fa-wifi text-xs sm:text-base"></i>
+            </div>
+            <div class="min-w-0">
+              <span class="text-[8px] sm:text-[10px] text-slate-400 font-medium block truncate">Offline</span>
+              <div id="stat-offline-devices" class="text-sm sm:text-xl font-black text-white leading-tight mt-0.5">3</div>
+            </div>
+            <div class="flex items-center gap-1 text-[7.5px] sm:text-[10px] text-amber-400 font-medium pt-0.5 truncate">
+              <span class="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-amber-400 shadow-sm shadow-amber-400 shrink-0"></span>
+              <span class="truncate">Not Connected</span>
+            </div>
+          </div>
+
+          <!-- Total Users -->
+          <div class="p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-[#0c122c]/90 border border-indigo-950/80 shadow-md flex flex-col justify-between space-y-1 sm:space-y-2 hover:border-blue-600/40 transition-all min-w-0">
+            <div class="w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-blue-950/60 border border-blue-500/30 text-blue-400 flex items-center justify-center shadow-inner shrink-0">
+              <i class="fa-solid fa-users text-xs sm:text-base"></i>
+            </div>
+            <div class="min-w-0">
+              <span class="text-[8px] sm:text-[10px] text-slate-400 font-medium block truncate">Total Users</span>
+              <div id="stat-total-users" class="text-sm sm:text-xl font-black text-white leading-tight mt-0.5">1</div>
+            </div>
+            <div class="flex items-center gap-1 text-[7.5px] sm:text-[10px] text-blue-400 font-medium pt-0.5 truncate">
+              <span class="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-blue-400 shadow-sm shadow-blue-400 shrink-0"></span>
+              <span class="truncate">Active Users</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions Heading & 4 Tiles (1 Line on Mobile & Desktop) -->
+        <div>
+          <h3 class="text-xs sm:text-sm font-bold text-white mb-2">Quick Actions</h3>
+          <div class="grid grid-cols-4 gap-1.5 sm:gap-2.5">
+            <!-- Devices -->
+            <div onclick="switchTab('devices')" class="p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-[#0c122c]/90 border border-indigo-950/80 hover:border-purple-500/50 hover:bg-[#11193d] cursor-pointer transition-all shadow-md group flex flex-col justify-between min-h-[76px] sm:min-h-[92px] min-w-0">
+              <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-purple-950/50 border border-purple-500/30 text-purple-400 flex items-center justify-center mb-1 shrink-0">
+                <i class="fa-solid fa-mobile-screen text-[10px] sm:text-xs"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="font-bold text-[9.5px] sm:text-xs text-white truncate">Devices</div>
+                <div id="qa-devices-sub" class="text-[7.5px] sm:text-[10px] text-slate-400 mt-0.5 truncate">3 connected</div>
+              </div>
+              <div class="flex justify-end mt-1">
+                <div class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-purple-600/30 group-hover:bg-purple-600 text-purple-300 group-hover:text-white flex items-center justify-center transition-all shrink-0">
+                  <i class="fa-solid fa-arrow-right text-[7px] sm:text-[8px]"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- Messages -->
+            <div onclick="switchTab('messages')" class="p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-[#0c122c]/90 border border-indigo-950/80 hover:border-blue-500/50 hover:bg-[#11193d] cursor-pointer transition-all shadow-md group flex flex-col justify-between min-h-[76px] sm:min-h-[92px] min-w-0">
+              <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-blue-950/50 border border-blue-500/30 text-blue-400 flex items-center justify-center mb-1 shrink-0">
+                <i class="fa-regular fa-comment-dots text-[10px] sm:text-xs"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="font-bold text-[9.5px] sm:text-xs text-white truncate">Messages</div>
+                <div class="text-[7.5px] sm:text-[10px] text-slate-400 mt-0.5 truncate">View all SMS</div>
+              </div>
+              <div class="flex justify-end mt-1">
+                <div class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-blue-600/30 group-hover:bg-blue-600 text-blue-300 group-hover:text-white flex items-center justify-center transition-all shrink-0">
+                  <i class="fa-solid fa-arrow-right text-[7px] sm:text-[8px]"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- Telegram -->
+            <div onclick="switchTab('forwarding')" class="p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-[#0c122c]/90 border border-indigo-950/80 hover:border-cyan-500/50 hover:bg-[#11193d] cursor-pointer transition-all shadow-md group flex flex-col justify-between min-h-[76px] sm:min-h-[92px] min-w-0">
+              <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-cyan-950/50 border border-cyan-500/30 text-cyan-400 flex items-center justify-center mb-1 shrink-0">
+                <i class="fa-solid fa-paper-plane text-[10px] sm:text-xs"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="font-bold text-[9.5px] sm:text-xs text-white truncate">Telegram</div>
+                <div class="text-[7.5px] sm:text-[10px] text-slate-400 mt-0.5 truncate">Configure Telegram</div>
+              </div>
+              <div class="flex justify-end mt-1">
+                <div class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-cyan-600/30 group-hover:bg-cyan-600 text-cyan-300 group-hover:text-white flex items-center justify-center transition-all shrink-0">
+                  <i class="fa-solid fa-arrow-right text-[7px] sm:text-[8px]"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- Setting -->
+            <div onclick="switchTab('settings')" class="p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-[#0c122c]/90 border border-indigo-950/80 hover:border-slate-500/50 hover:bg-[#11193d] cursor-pointer transition-all shadow-md group flex flex-col justify-between min-h-[76px] sm:min-h-[92px] min-w-0">
+              <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-slate-800/50 border border-slate-600/30 text-slate-300 flex items-center justify-center mb-1 shrink-0">
+                <i class="fa-solid fa-gear text-[10px] sm:text-xs"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="font-bold text-[9.5px] sm:text-xs text-white truncate">Setting</div>
+                <div class="text-[7.5px] sm:text-[10px] text-slate-400 mt-0.5 truncate">Configure panel</div>
+              </div>
+              <div class="flex justify-end mt-1">
+                <div class="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-slate-700/40 group-hover:bg-slate-600 text-slate-300 group-hover:text-white flex items-center justify-center transition-all shrink-0">
+                  <i class="fa-solid fa-arrow-right text-[7px] sm:text-[8px]"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Middle Row: Activity Overview & Refresh Device Online -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <!-- Left: Activity Overview Card -->
+          <div class="p-4 rounded-3xl bg-[#0c122c]/90 border border-indigo-950/80 shadow-lg flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="text-xs font-bold text-white">Activity Overview</h4>
+                <div class="px-2.5 py-1 rounded-full bg-[#121936] border border-white/10 text-[10px] text-slate-300 flex items-center gap-1 cursor-pointer hover:border-purple-400/40 transition-colors">
+                  <span>This Week</span>
+                  <i class="fa-solid fa-chevron-down text-[8px] text-slate-400"></i>
+                </div>
+              </div>
+
+              <!-- Spline Chart SVG -->
+              <div class="w-full h-32 relative">
+                <svg viewBox="0 0 320 130" class="w-full h-full overflow-visible" preserveAspectRatio="none">
+                  <defs>
+                    <linearGradient id="purpleSplineGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.4" />
+                      <stop offset="60%" stop-color="#8b5cf6" stop-opacity="0.1" />
+                      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.0" />
+                    </linearGradient>
+                    <filter id="nodeGlow" x="-50%" y="-50%" width="200%" height="200%">
+                      <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
+
+                  <!-- Horizontal Grid Lines & Y Axis Labels -->
+                  <g class="text-[9px] fill-slate-500 font-medium">
+                    <text x="18" y="16" text-anchor="end">50</text>
+                    <line x1="26" y1="14" x2="315" y2="14" stroke="rgba(255,255,255,0.04)" stroke-dasharray="2,2" />
+
+                    <text x="18" y="36" text-anchor="end">40</text>
+                    <line x1="26" y1="34" x2="315" y2="34" stroke="rgba(255,255,255,0.04)" stroke-dasharray="2,2" />
+
+                    <text x="18" y="56" text-anchor="end">30</text>
+                    <line x1="26" y1="54" x2="315" y2="54" stroke="rgba(255,255,255,0.04)" stroke-dasharray="2,2" />
+
+                    <text x="18" y="76" text-anchor="end">20</text>
+                    <line x1="26" y1="74" x2="315" y2="74" stroke="rgba(255,255,255,0.04)" stroke-dasharray="2,2" />
+
+                    <text x="18" y="96" text-anchor="end">10</text>
+                    <line x1="26" y1="94" x2="315" y2="94" stroke="rgba(255,255,255,0.04)" stroke-dasharray="2,2" />
+
+                    <text x="18" y="116" text-anchor="end">0</text>
+                    <line x1="26" y1="114" x2="315" y2="114" stroke="rgba(255,255,255,0.05)" />
+                  </g>
+
+                  <!-- Spline Area Fill -->
+                  <path d="M 40 94 
+                           C 65 92, 75 66, 85 64 
+                           C 95 62, 115 84, 130 80 
+                           C 145 76, 160 62, 175 58 
+                           C 190 54, 205 28, 220 26 
+                           C 235 24, 250 60, 265 66 
+                           C 280 72, 295 94, 305 96 
+                           L 305 114 L 40 114 Z" 
+                        fill="url(#purpleSplineGrad)" />
+
+                  <!-- Spline Stroke Path -->
+                  <path d="M 40 94 
+                           C 65 92, 75 66, 85 64 
+                           C 95 62, 115 84, 130 80 
+                           C 145 76, 160 62, 175 58 
+                           C 190 54, 205 28, 220 26 
+                           C 235 24, 250 60, 265 66 
+                           C 280 72, 295 94, 305 96" 
+                        fill="none" 
+                        stroke="#a855f7" 
+                        stroke-width="2.5" 
+                        stroke-linecap="round" />
+
+                  <!-- Data Nodes -->
+                  <circle cx="40" cy="94" r="3" fill="#c084fc" />
+                  <circle cx="85" cy="64" r="3" fill="#c084fc" />
+                  <circle cx="130" cy="80" r="3" fill="#c084fc" />
+                  <circle cx="175" cy="58" r="3" fill="#c084fc" />
+                  
+                  <!-- Thursday Peak Glowing Node -->
+                  <circle cx="220" cy="26" r="6" fill="#8b5cf6" fill-opacity="0.4" filter="url(#nodeGlow)" />
+                  <circle cx="220" cy="26" r="3.5" fill="#ffffff" stroke="#a855f7" stroke-width="2" />
+
+                  <circle cx="265" cy="66" r="3" fill="#c084fc" />
+                  <circle cx="305" cy="96" r="3" fill="#c084fc" />
+
+                  <!-- X-Axis Labels (Days) -->
+                  <g class="text-[9px] fill-slate-400 font-medium" text-anchor="middle">
+                    <text x="40" y="127">Sun</text>
+                    <text x="85" y="127">Mon</text>
+                    <text x="130" y="127">Tue</text>
+                    <text x="175" y="127">Wed</text>
+                    <text x="220" y="127" class="fill-purple-300 font-bold">Thu</text>
+                    <text x="265" y="127">Fri</text>
+                    <text x="305" y="127">Sat</text>
+                  </g>
+                </svg>
+              </div>
+            </div>
+
+            <!-- 3 Sub Stats -->
+            <div class="grid grid-cols-3 gap-2 pt-3 mt-2 border-t border-indigo-950/70 text-center">
+              <div>
+                <span class="text-[9px] text-slate-400 block font-medium">Total SMS</span>
+                <div class="text-xs sm:text-sm font-bold text-white mt-0.5">
+                  125 <span class="text-emerald-400 text-[10px] font-semibold">+18.5%</span>
+                </div>
+              </div>
+              <div>
+                <span class="text-[9px] text-slate-400 block font-medium">Received</span>
+                <div class="text-xs sm:text-sm font-bold text-white mt-0.5">
+                  68 <span class="text-emerald-400 text-[10px] font-semibold">+12.3%</span>
+                </div>
+              </div>
+              <div>
+                <span class="text-[9px] text-slate-400 block font-medium">Sent</span>
+                <div class="text-xs sm:text-sm font-bold text-white mt-0.5">
+                  57 <span class="text-emerald-400 text-[10px] font-semibold">+9.8%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Refresh Device Online Card -->
+          <div class="p-4 rounded-3xl bg-[#0c122c]/90 border border-indigo-950/80 shadow-lg flex flex-col justify-between items-center text-center">
+            <h4 class="text-xs font-bold text-white w-full text-left sm:text-center">Refresh Device Online</h4>
+            
+            <div class="my-4 relative flex items-center justify-center">
+              <div class="w-20 h-20 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center relative shadow-lg shadow-emerald-500/10">
+                <i id="refresh-spin-icon" class="fa-solid fa-arrows-rotate text-emerald-400 text-3xl"></i>
+              </div>
+            </div>
+
+            <p class="text-[11px] text-slate-400 px-3 leading-relaxed">
+              Refresh and update the online status of all devices.
+            </p>
+
+            <button onclick="syncAllAccounts()" class="w-full mt-4 py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-lg shadow-purple-600/30 active:scale-98 transition-all">
+              <span>Refresh Now</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Row: SMS Forwarding Card -->
+        <div class="p-4 rounded-3xl bg-[#0c122c]/90 border border-indigo-950/80 shadow-lg flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold text-white">SMS Forwarding</h4>
+              <span id="home-fwd-badge" class="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[10px] font-semibold">
+                Inactive
+              </span>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1">Forward incoming SMS to your Telegram</p>
+          </div>
+
+          <div class="flex items-center justify-between pt-4 mt-1">
+            <button onclick="switchTab('forwarding')" class="py-2 px-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold text-xs shadow-md shadow-purple-600/20 active:scale-98 transition-all">
+              Configure Now
+            </button>
+
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-pink-500 to-rose-600 text-white flex items-center justify-center shadow-lg shadow-rose-600/30">
+              <i class="fa-solid fa-arrow-right-arrow-left text-sm"></i>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 2. DEVICES TAB ================= -->
+      <section id="tab-devices" class="tab-content hidden space-y-3.5">
+        <!-- Devices Header -->
+        <div class="flex items-center justify-between pt-1">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center">
+              <i class="fa-solid fa-magnifying-glass text-sm"></i>
+            </div>
+            <div>
+              <h1 class="text-lg font-black text-gray-900 leading-tight">Devices</h1>
+              <span id="dev-total-badge" class="text-xs text-gray-400 font-medium">3 total devices</span>
+            </div>
+          </div>
+
+          <!-- Live Online / Offline count pills -->
+          <div class="flex items-center gap-1.5">
+            <div class="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 font-bold text-xs flex items-center gap-1.5">
+              <i class="fa-solid fa-wifi text-[10px]"></i>
+              <span id="dev-online-badge">1</span>
+            </div>
+            <div class="px-2.5 py-1 rounded-xl bg-slate-100 border border-slate-200 text-slate-500 font-bold text-xs flex items-center gap-1.5">
+              <i class="fa-solid fa-wifi-slash text-[10px]"></i>
+              <span id="dev-offline-badge">2</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+          <input 
+            type="text" 
+            id="device-search" 
+            placeholder="Search devices..." 
+            class="w-full pl-9 pr-4 py-2.5 bg-white rounded-2xl border border-gray-200 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100 shadow-sm"
+          >
+        </div>
+
+        <!-- Filter Pills Bar -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar text-xs">
+          <button data-filter="all" id="filter-all-count" class="px-3.5 py-1.5 rounded-full font-semibold whitespace-nowrap bg-purple-600 text-white shadow-sm transition-all">
+            All (3)
+          </button>
+          <button data-filter="online" id="filter-online-count" class="px-3.5 py-1.5 rounded-full font-semibold whitespace-nowrap bg-white text-gray-600 border border-gray-200 shadow-sm transition-all">
+            Online (1)
+          </button>
+          <button data-filter="offline" id="filter-offline-count" class="px-3.5 py-1.5 rounded-full font-semibold whitespace-nowrap bg-white text-gray-600 border border-gray-200 shadow-sm transition-all">
+            Offline (2)
+          </button>
+          <button data-filter="liked" class="px-3.5 py-1.5 rounded-full font-semibold whitespace-nowrap bg-white text-gray-600 border border-gray-200 shadow-sm transition-all flex items-center gap-1">
+            <i class="fa-solid fa-bookmark text-[10px] text-purple-500"></i> Saved
+          </button>
+        </div>
+
+        <!-- Sort and Filter dropdown bar -->
+        <div class="flex items-center justify-between text-xs text-gray-500 px-1">
+          <div class="flex items-center gap-1">
+            <i class="fa-solid fa-arrow-down-up-across-line text-xs"></i>
+            <select id="device-sort" class="bg-transparent font-semibold text-gray-700 focus:outline-none cursor-pointer">
+              <option value="newest">Newest</option>
+              <option value="oldest">Oldest</option>
+              <option value="battery">Highest Battery</option>
+              <option value="name">Device Name</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-1.5 text-purple-600 font-semibold cursor-pointer" onclick="window.showToast('Filtering category applied', 'info')">
+            <i class="fa-solid fa-chart-simple text-xs"></i>
+            <span>Kiskahai</span>
+          </div>
+        </div>
+
+        <!-- Device Cards List Container -->
+        <div id="devices-list-container" class="space-y-3 pb-4">
+          <!-- Dynamically populated by app.js -->
+        </div>
+      </section>
+
+      <!-- ================= 2.5 DEVICE DETAIL VIEW (Exact match to screenshot) ================= -->
+      <section id="tab-device-detail" class="tab-content hidden space-y-3.5 pb-6">
+        <!-- Top Action Icons Row -->
+        <div class="flex items-center justify-between pt-1">
+          <!-- Close / Back Button -->
+          <button onclick="goBack('devices')" class="w-10 h-10 rounded-2xl bg-white border border-gray-200/80 text-gray-700 flex items-center justify-center hover:bg-gray-100 shadow-sm transition-all">
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+
+          <!-- Right Action Buttons -->
+          <div class="flex items-center gap-1.5">
+            <!-- Fullscreen -->
+            <button onclick="toggleFullscreen()" class="w-10 h-10 rounded-2xl bg-white border border-gray-200/80 text-gray-600 flex items-center justify-center hover:bg-gray-100 shadow-sm transition-all" title="Fullscreen">
+              <i class="fa-solid fa-up-right-and-down-left-from-center text-xs"></i>
+            </button>
+
+            <!-- Notifications / Bell -->
+            <button onclick="openDeviceNotifications()" class="w-10 h-10 rounded-2xl bg-white border border-gray-200/80 text-gray-600 flex items-center justify-center hover:bg-gray-100 shadow-sm transition-all relative" title="Notifications">
+              <i class="fa-regular fa-bell text-xs"></i>
+              <span id="dd-bell-badge" class="hidden w-2 h-2 rounded-full bg-rose-500 absolute top-2 right-2 animate-pulse"></span>
+            </button>
+
+            <!-- Device Gallery / Images -->
+            <button onclick="openDeviceImagesPage()" class="w-10 h-10 rounded-2xl bg-white border border-gray-200/80 text-gray-600 flex items-center justify-center hover:bg-gray-100 shadow-sm transition-all relative" title="Device Images">
+              <i class="fa-regular fa-image text-xs"></i>
+              <span id="dd-images-badge" class="hidden w-2 h-2 rounded-full bg-purple-600 absolute top-2 right-2"></span>
+            </button>
+
+            <!-- Status / Wifi Icon (in soft purple) -->
+            <button id="dd-wifi-btn" class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center shadow-sm transition-all" title="Connection Status">
+              <i class="fa-solid fa-wifi-slash text-xs"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Main Device Header Card -->
+        <div class="glass-card p-4 rounded-3xl relative overflow-hidden bg-gradient-to-b from-white/95 via-rose-50/20 to-purple-50/30 border border-purple-100/70 shadow-sm space-y-3.5">
+          <!-- Top row: Avatar + Titles + Ping Button -->
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3.5 flex-1 min-w-0">
+              <!-- Device Avatar box with phone icon & live status dot -->
+              <div class="w-16 h-16 rounded-2xl bg-gray-100/90 border border-gray-200/60 flex items-center justify-center relative shadow-inner shrink-0">
+                <i class="fa-solid fa-mobile-screen text-2xl text-gray-400"></i>
+                <!-- Status dot -->
+                <span id="dd-status-dot" class="w-3.5 h-3.5 rounded-full border-2 border-white absolute -bottom-1 -right-1 bg-rose-500 shadow-sm"></span>
+              </div>
+
+              <!-- Device Titles -->
+              <div class="flex-1 min-w-0">
+                <h2 id="dd-title" class="font-black text-gray-900 text-base leading-tight truncate">Select Device</h2>
+                <div id="dd-device-id" class="font-mono text-[11px] text-gray-400 truncate mt-0.5">---</div>
+
+                <!-- Status pill & Time ago -->
+                <div class="flex items-center gap-2 mt-1.5">
+                  <span id="dd-status-pill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-500 border border-gray-200 flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+                    Offline
+                  </span>
+                  <span id="dd-time-ago" class="text-xs text-gray-400 font-medium">---</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Ping Button (Top Right Corner) -->
+            <button onclick="pingCurrentDevice()" class="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:opacity-95 text-white font-bold shadow-md shadow-emerald-400/20 flex items-center gap-1.5 text-xs transition-transform active:scale-95 shrink-0" title="Ping Device">
+              <i class="fa-regular fa-bell text-xs"></i>
+              <span>Ping</span>
+            </button>
+          </div>
+
+          <!-- Specs row (Battery & Android Version) -->
+          <div class="flex items-center gap-2 pt-0.5">
+            <span id="dd-battery-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-gray-100 text-gray-600 border border-gray-200">
+              <i class="fa-solid fa-battery-half text-sm"></i>
+              <span id="dd-battery-val">--%</span>
+            </span>
+
+            <span id="dd-android-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-cyan-50 text-cyan-600 border border-cyan-200">
+              <i class="fa-solid fa-signal text-[11px]"></i>
+              <span id="dd-android-val">--</span>
+            </span>
+          </div>
+
+          <!-- SIM Card Info Rows -->
+          <div class="space-y-2 pt-1">
+            <div class="px-3.5 py-2 rounded-2xl bg-white border border-gray-100 flex items-center gap-2 text-xs text-gray-700 font-mono shadow-sm">
+              <i class="fa-solid fa-sim-card text-cyan-500 text-sm"></i>
+              <span class="font-bold text-gray-400 text-[10px]">SIM1</span>
+              <span id="dd-sim1-text" class="truncate font-semibold text-gray-800">---</span>
+            </div>
+
+            <div class="px-3.5 py-2 rounded-2xl bg-white border border-gray-100 flex items-center gap-2 text-xs text-gray-700 font-mono shadow-sm">
+              <i class="fa-solid fa-sim-card text-pink-500 text-sm"></i>
+              <span class="font-bold text-gray-400 text-[10px]">SIM2</span>
+              <span id="dd-sim2-text" class="truncate font-semibold text-gray-800">---</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Big Action Buttons (Gradient) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <!-- Button 1: Auto Verify (replaces Ping here) -->
+          <button id="btn-open-auto-verify" onclick="openAutoVerifyModal()" class="bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-95 text-white font-bold py-3 px-2 rounded-2xl shadow-md shadow-emerald-500/20 flex items-center justify-center gap-1.5 text-xs transition-transform active:scale-95 relative" title="Auto Verify Telegram Bot Forwarder">
+            <i class="fa-solid fa-robot text-sm"></i>
+            <span>Auto Verify</span>
+            <span id="auto-verify-pill-indicator" class="hidden w-2 h-2 rounded-full bg-lime-300 animate-ping absolute top-2 right-2"></span>
+          </button>
+
+          <!-- Button 2: Send SMS (Purple/Pink gradient) -->
+          <button onclick="openSendSmsDialog()" class="bg-gradient-to-r from-purple-600 to-pink-500 hover:opacity-95 text-white font-bold py-3 px-2 rounded-2xl shadow-md shadow-purple-500/20 flex items-center justify-center gap-1.5 text-xs transition-transform active:scale-95">
+            <i class="fa-regular fa-paper-plane text-sm"></i>
+            <span>Send SMS</span>
+          </button>
+
+          <!-- Button 3: Forward (Cyan/Sky blue gradient) -->
+          <button onclick="openCallForwardingDialog()" class="bg-gradient-to-r from-cyan-400 to-blue-500 hover:opacity-95 text-white font-bold py-3 px-2 rounded-2xl shadow-md shadow-cyan-400/20 flex items-center justify-center gap-1.5 text-xs transition-transform active:scale-95">
+            <i class="fa-solid fa-phone text-sm"></i>
+            <span>Forward</span>
+          </button>
+
+          <!-- Button 4: Old SMS Capture -->
+          <button onclick="captureOldSms()" class="bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-white font-bold py-3 px-2 rounded-2xl shadow-md shadow-amber-500/20 flex items-center justify-center gap-1.5 text-xs transition-transform active:scale-95" title="Capture 7 days old SMS from device">
+            <i class="fa-solid fa-clock-rotate-left text-sm"></i>
+            <span>Old SMS Capture</span>
+          </button>
+        </div>
+
+        <!-- Tabs Row (Horizontal Pills) -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar text-xs">
+          <button id="dd-tab-sms" onclick="switchDetailSubTab('sms')" class="px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap bg-purple-600 text-white shadow-sm transition-all flex items-center gap-1.5">
+            <i class="fa-regular fa-comment-dots text-xs"></i>
+            SMS <span id="dd-badge-sms-count" class="bg-white/20 text-white text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+          </button>
+          <button id="dd-tab-sent" onclick="switchDetailSubTab('sent')" class="px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap bg-white text-gray-600 border border-gray-200 shadow-sm transition-all flex items-center gap-1.5">
+            <i class="fa-regular fa-paper-plane text-xs"></i>
+            Outgoing SMS <span id="dd-badge-outgoing-count" class="bg-gray-100 text-gray-600 text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+          </button>
+          <button id="dd-tab-forms" onclick="switchDetailSubTab('forms')" class="px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap bg-white text-gray-600 border border-gray-200 shadow-sm transition-all flex items-center gap-1.5">
+            <i class="fa-regular fa-file-lines text-xs"></i>
+            Forms <span id="dd-badge-forms-count" class="bg-gray-100 text-gray-600 text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+          </button>
+        </div>
+
+        <!-- Approx Balances Card (Hidden by default; only displayed when real bank transaction SMS are detected) -->
+        <div id="dd-approx-balance-card" class="glass-card p-4 rounded-2xl border border-purple-100/60 shadow-sm space-y-2 hidden">
+          <div class="flex items-center justify-between text-xs font-bold text-purple-900">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-wallet text-purple-600 text-sm"></i>
+              <span>Approx Balances</span>
+            </div>
+            <span class="text-[10px] text-gray-400 font-normal">Calculated from Bank SMS</span>
+          </div>
+
+          <div id="dd-balance-container" class="flex flex-wrap items-center gap-2 pt-0.5">
+            <!-- Dynamically populated via calculateDeviceBalances() -->
+          </div>
+        </div>
+
+        <!-- Search & Load All Bar -->
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+            <input 
+              type="text" 
+              id="dd-sms-search" 
+              placeholder="Search" 
+              class="w-full pl-9 pr-3 py-2 bg-white rounded-2xl border border-gray-200 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-purple-500 shadow-sm"
+            >
+          </div>
+
+          <button onclick="loadAllDeviceSms()" class="px-3.5 py-2 rounded-2xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold flex items-center gap-1.5 border border-purple-100 shadow-sm transition-colors whitespace-nowrap">
+            <i class="fa-solid fa-download text-[11px]"></i>
+            Load All
+          </button>
+
+          <button onclick="confirmClearAllNotifications()" class="px-3 py-2 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold flex items-center gap-1.5 border border-rose-200/60 shadow-sm transition-colors whitespace-nowrap" title="Delete All SMS for this device">
+            <i class="fa-regular fa-trash-can text-[11px]"></i>
+            Delete All
+          </button>
+        </div>
+
+        <!-- Category Filter Chips (for SMS) -->
+        <div id="dd-category-filter-row" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar text-xs">
+          <button data-sms-filter="all" class="dd-filter-pill px-3.5 py-1 rounded-full font-bold whitespace-nowrap bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-sm transition-all">
+            All (<span id="dd-filter-all-count">0</span>)
+          </button>
+          <button data-sms-filter="credit" class="dd-filter-pill px-3.5 py-1 rounded-full font-bold whitespace-nowrap bg-white text-gray-600 border border-gray-200 shadow-sm transition-all">
+            Credit
+          </button>
+          <button data-sms-filter="debit" class="dd-filter-pill px-3.5 py-1 rounded-full font-bold whitespace-nowrap bg-white text-gray-600 border border-gray-200 shadow-sm transition-all">
+            Debit
+          </button>
+          <button data-sms-filter="otp" class="dd-filter-pill px-3.5 py-1 rounded-full font-bold whitespace-nowrap bg-white text-gray-600 border border-gray-200 shadow-sm transition-all">
+            Otp
+          </button>
+          <button data-sms-filter="bank" class="dd-filter-pill px-3.5 py-1 rounded-full font-bold whitespace-nowrap bg-white text-gray-600 border border-gray-200 shadow-sm transition-all">
+            Bank
+          </button>
+        </div>
+
+        <!-- SMS Messages List Container -->
+        <div id="dd-sms-list-container" class="space-y-3 pt-1">
+          <!-- Dynamically populated via app.js -->
+        </div>
+      </section>
+
+      <!-- ================= 3. MESSAGES TAB (All incoming device SMS) ================= -->
+      <section id="tab-messages" class="tab-content hidden space-y-3.5 pb-6">
+        <div class="flex items-center justify-between pt-1">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center">
+              <i class="fa-regular fa-comments text-sm"></i>
+            </div>
+            <div>
+              <h1 class="text-lg font-black text-gray-900 leading-tight">Messages</h1>
+              <span class="text-xs text-gray-400 font-medium">All incoming device SMS</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <!-- Delete All SMS Button -->
+            <button onclick="confirmClearAllIncomingSms()" class="px-3.5 py-2 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200/80 text-rose-600 font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all active:scale-95" title="Delete All SMS">
+              <i class="fa-regular fa-trash-can text-xs"></i>
+              <span>Delete All</span>
+            </button>
+            <button onclick="renderMessagesList(); window.showToast('Messages refreshed!', 'info');" class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center hover:bg-purple-100 border border-purple-100/60 shadow-sm" title="Refresh Messages">
+              <i class="fa-solid fa-rotate-right text-xs"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Search input for all incoming SMS -->
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+          <input 
+            type="text" 
+            id="all-messages-search" 
+            placeholder="Search incoming SMS by sender, message, device..." 
+            class="w-full pl-9 pr-4 py-2.5 bg-white rounded-2xl border border-gray-200 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-purple-500 shadow-sm"
+          >
+        </div>
+
+        <!-- Messages list container -->
+        <div id="messages-list-container" class="space-y-3 pb-4">
+          <!-- Dynamically loaded -->
+        </div>
+      </section>
+
+      <!-- ================= 4. SMS FORWARDING TAB ================= -->
+      <section id="tab-forwarding" class="tab-content hidden space-y-4">
+        <!-- Top bar with Back button -->
+        <div class="flex items-center justify-between pt-1">
+          <div class="flex items-center gap-2.5">
+            <button onclick="goBack('home')" class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center hover:bg-purple-100">
+              <i class="fa-solid fa-arrow-left text-xs"></i>
+            </button>
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-arrow-right-arrow-left text-purple-600 text-sm"></i>
+              <h1 class="text-base font-bold text-gray-900">SMS Forwarding</h1>
+            </div>
+          </div>
+          <button onclick="goBack('home')" class="text-gray-400 hover:text-gray-700 w-8 h-8 rounded-full flex items-center justify-center">
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+
+        <!-- Forwarding Config Card -->
+        <div class="glass-card p-5 space-y-5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-arrow-right-arrow-left"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-sm text-gray-900">Enable Forwarding</h3>
+                <p class="text-xs text-gray-400 mt-0.5">Forward incoming SMS to a number</p>
+              </div>
+            </div>
+
+            <!-- Toggle Switch -->
+            <label class="switch">
+              <input type="checkbox" id="forwarding-toggle">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <!-- Forwarding Number Input -->
+          <div class="space-y-1.5 pt-2 border-t border-gray-100">
+            <label class="text-xs font-semibold text-gray-600 block">Forwarding Phone Number</label>
+            <div class="relative">
+              <i class="fa-solid fa-phone absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+              <input 
+                type="tel" 
+                id="forwarding-number" 
+                placeholder="+91 9876543210" 
+                class="w-full pl-9 pr-4 py-2.5 bg-gray-50 rounded-xl border border-gray-200 text-xs font-mono text-gray-800 focus:outline-none focus:border-purple-500 focus:bg-white"
+              >
+            </div>
+            <p class="text-[11px] text-gray-400">All incoming OTPs & SMS will be automatically forwarded to this destination number.</p>
+          </div>
+
+          <!-- Save Button -->
+          <button id="save-forwarding-btn" class="w-full py-3.5 rounded-2xl btn-purple-glow font-bold text-xs flex items-center justify-center gap-2">
+            <i class="fa-regular fa-floppy-disk text-sm"></i>
+            Save Settings
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= 5. SETTINGS TAB (Exact match to uploaded image) ================= -->
+      <section id="tab-settings" class="tab-content hidden space-y-4">
+        <!-- Settings Top Header -->
+        <div class="flex items-center justify-between pt-2">
+          <div class="flex items-center gap-3.5">
+            <button onclick="goBack('home')" class="w-10 h-10 rounded-2xl bg-white border border-gray-200/80 text-gray-700 flex items-center justify-center hover:bg-gray-100 shadow-sm transition-all">
+              <i class="fa-solid fa-arrow-left text-sm"></i>
+            </button>
+            <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center text-xl shadow-sm">
+              <i class="fa-solid fa-gear"></i>
+            </div>
+            <div>
+              <h1 class="text-xl font-bold text-gray-900 leading-tight">Settings</h1>
+              <p class="text-xs text-gray-400 font-medium">Configure your panel</p>
+            </div>
+          </div>
+          <button onclick="goBack('home')" class="w-10 h-10 rounded-2xl bg-white border border-gray-200/80 text-gray-700 flex items-center justify-center hover:bg-gray-100 shadow-sm transition-all">
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+
+        <!-- Media Permission Settings Card -->
+        <div class="glass-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3.5">
+              <div class="w-10 h-10 rounded-2xl bg-purple-500 text-white flex items-center justify-center text-lg shadow-md shadow-purple-400/20">
+                <i class="fa-solid fa-folder-open"></i>
+              </div>
+              <div>
+                <h2 class="text-base font-bold text-gray-900">Media Permission</h2>
+                <p class="text-xs text-gray-400 mt-0.5">Control storage & gallery permission prompt on device</p>
+              </div>
+            </div>
+
+            <!-- Toggle Switch -->
+            <label class="switch">
+              <input type="checkbox" id="media-permission-toggle">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Telegram Bot Settings Card -->
+        <div class="glass-card p-5 space-y-4">
+          <!-- Card Title -->
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-cyan-500 text-white flex items-center justify-center text-lg shadow-md shadow-cyan-400/20">
+              <i class="fa-solid fa-robot"></i>
+            </div>
+            <h2 class="text-base font-bold text-gray-900">Telegram Bot</h2>
+          </div>
+
+          <!-- Input 1: Bot Token -->
+          <div class="space-y-1.5">
+            <label class="text-[10px] font-bold text-teal-600 uppercase tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-robot text-teal-500 text-xs"></i>
+              BOT TOKEN
+            </label>
+            <div class="relative">
+              <input 
+                type="password" 
+                id="telegram-bot-token" 
+                placeholder="123456:ABC-DEF..." 
+                class="w-full px-4 py-3 bg-gray-50/80 rounded-2xl border border-gray-200/90 text-xs font-mono text-gray-800 placeholder-gray-400 focus:outline-none focus:border-purple-500 focus:bg-white pr-10"
+              >
+              <button type="button" onclick="toggleBotTokenVisibility()" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700">
+                <i id="toggle-bot-icon" class="fa-regular fa-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Input 2: Chat ID -->
+          <div class="space-y-1.5">
+            <label class="text-[10px] font-bold text-pink-500 uppercase tracking-wider flex items-center gap-1.5">
+              <span class="text-pink-500 font-bold text-xs">#</span>
+              CHAT ID
+            </label>
+            <input 
+              type="text" 
+              id="telegram-chat-id" 
+              placeholder="123456789" 
+              class="w-full px-4 py-3 bg-gray-50/80 rounded-2xl border border-gray-200/90 text-xs font-mono text-gray-800 placeholder-gray-400 focus:outline-none focus:border-purple-500 focus:bg-white"
+            >
+          </div>
+
+          <!-- Save Telegram Bot Button -->
+          <button id="save-telegram-btn" class="w-full py-3.5 rounded-2xl btn-purple-glow font-bold text-xs flex items-center justify-center gap-2">
+            <i class="fa-regular fa-floppy-disk text-sm"></i>
+            Save Telegram Bot
+          </button>
+
+          <!-- How to create a Telegram Bot Link -->
+          <div onclick="openModal('telegram-guide-modal')" class="p-3.5 rounded-2xl bg-purple-50/50 hover:bg-purple-100/50 border border-purple-100 flex items-center justify-between cursor-pointer transition-colors">
+            <div class="flex items-center gap-2.5">
+              <div class="w-6 h-6 rounded-full bg-purple-200/60 text-purple-700 flex items-center justify-center text-xs">
+                <i class="fa-solid fa-question"></i>
+              </div>
+              <span class="text-xs font-bold text-gray-800">How to create a Telegram Bot?</span>
+            </div>
+            <i class="fa-solid fa-chevron-right text-gray-400 text-xs"></i>
+        </div>
+      </section>
+
+      <!-- ================= 6. ALL FORMS TAB (Exact match to media_1792350496360_0f2ceca8.png) ================= -->
+      <section id="tab-all-forms" class="tab-content hidden space-y-3.5 pb-6">
+        <!-- Top bar -->
+        <div class="flex items-center justify-between pt-1">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-600 to-pink-500 text-white flex items-center justify-center text-xl shadow-md shadow-purple-500/20">
+              <i class="fa-regular fa-file-lines"></i>
+            </div>
+            <div>
+              <h1 class="text-lg font-black text-gray-900 leading-tight">All Forms</h1>
+              <p class="text-xs text-gray-400 font-medium"><span id="forms-total-count">8</span> forms across all devices</p>
+            </div>
+          </div>
+          <button onclick="goBack('home')" class="w-10 h-10 rounded-2xl bg-white border border-gray-200/80 text-gray-700 flex items-center justify-center hover:bg-gray-100 shadow-sm transition-all">
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+
+        <!-- Search input -->
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+          <input 
+            type="text" 
+            id="all-forms-search" 
+            placeholder="Search forms..." 
+            class="w-full pl-9 pr-4 py-2.5 bg-white rounded-2xl border border-gray-200 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-purple-500 shadow-sm"
+          >
+        </div>
+
+        <!-- Forms Cards Container -->
+        <div id="all-forms-cards-container" class="space-y-3 pt-1">
+          <!-- Dynamically populated via app.js -->
+        </div>
+      </section>
+
+      <!-- ================= 7. ALL SENT SMS TAB (Exact match to media_1792350501627_53f1b05f.png) ================= -->
+      <section id="tab-all-sent-sms" class="tab-content hidden space-y-3.5 pb-6">
+        <!-- Top bar -->
+        <div class="flex items-center justify-between pt-1">
+          <h1 class="text-xl font-black text-gray-900">All Sent SMS</h1>
+          <button onclick="goBack('home')" class="w-10 h-10 rounded-2xl bg-white border border-gray-200/80 text-gray-700 flex items-center justify-center hover:bg-gray-100 shadow-sm transition-all">
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+
+        <!-- 3 Stats Cards Row (Total, Sent, Failed) -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="p-3.5 rounded-2xl bg-white border border-gray-200/80 shadow-sm flex flex-col items-center justify-center text-center">
+            <div id="sent-stat-total" class="text-xl font-extrabold text-gray-900 leading-none">36</div>
+            <span class="text-[10px] font-semibold text-gray-400 uppercase mt-1">Total</span>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200/80 shadow-sm flex flex-col items-center justify-center text-center">
+            <div id="sent-stat-sent" class="text-xl font-extrabold text-emerald-600 leading-none">36</div>
+            <span class="text-[10px] font-semibold text-emerald-600 uppercase mt-1">Sent</span>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200/80 shadow-sm flex flex-col items-center justify-center text-center">
+            <div id="sent-stat-failed" class="text-xl font-extrabold text-rose-500 leading-none">0</div>
+            <span class="text-[10px] font-semibold text-rose-500 uppercase mt-1">Failed</span>
+          </div>
+        </div>
+
+        <!-- Search input -->
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+          <input 
+            type="text" 
+            id="all-sent-sms-search" 
+            placeholder="Search by number, message, device..." 
+            class="w-full pl-9 pr-4 py-2.5 bg-white rounded-2xl border border-gray-200 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-purple-500 shadow-sm"
+          >
+        </div>
+
+        <!-- Filter Chips: All, Sent, Failed -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar text-xs">
+          <button data-sent-filter="all" class="sent-filter-pill px-4 py-1.5 rounded-full font-bold whitespace-nowrap bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-sm transition-all">
+            All
+          </button>
+          <button data-sent-filter="sent" class="sent-filter-pill px-4 py-1.5 rounded-full font-bold whitespace-nowrap bg-white text-gray-600 border border-gray-200 shadow-sm transition-all flex items-center gap-1">
+            <i class="fa-solid fa-check text-[10px] text-emerald-500"></i> Sent
+          </button>
+          <button data-sent-filter="failed" class="sent-filter-pill px-4 py-1.5 rounded-full font-bold whitespace-nowrap bg-white text-gray-600 border border-gray-200 shadow-sm transition-all flex items-center gap-1">
+            <i class="fa-solid fa-xmark text-[10px] text-rose-500"></i> Failed
+          </button>
+        </div>
+
+        <!-- Sent SMS Cards Container -->
+        <div id="all-sent-sms-cards-container" class="space-y-3 pt-1">
+          <!-- Dynamically populated via app.js -->
+        </div>
+      </section>
+
+      <!-- ================= 8. LOGIN HISTORY TAB (Exact match to media_1792350490932_1a56d856.png) ================= -->
+      <section id="tab-login-history" class="tab-content hidden space-y-3.5 pb-6">
+        <!-- Top bar with Back Arrow -->
+        <div class="flex items-center gap-3 pt-1">
+          <button onclick="goBack('home')" class="w-10 h-10 rounded-2xl bg-white border border-gray-200/80 text-gray-700 flex items-center justify-center hover:bg-gray-100 shadow-sm transition-all">
+            <i class="fa-solid fa-arrow-left text-sm"></i>
+          </button>
+          <h1 class="text-xl font-black text-gray-900">Login History</h1>
+        </div>
+
+        <!-- History list container -->
+        <div id="login-history-cards-container" class="space-y-3 pt-1">
+          <!-- Dynamically populated via app.js -->
+        </div>
+      </section>
+
+      <!-- ================= 9. CUSTOMIZE TAB (Exact match to media_1792350507394_cd658480.png) ================= -->
+      <section id="tab-customize" class="tab-content hidden space-y-3.5 pb-6">
+        <!-- Top bar with Back Arrow -->
+        <div class="flex items-center gap-3 pt-1">
+          <button onclick="goBack('home')" class="w-10 h-10 rounded-2xl bg-white border border-gray-200/80 text-gray-700 flex items-center justify-center hover:bg-gray-100 shadow-sm transition-all">
+            <i class="fa-solid fa-arrow-left text-sm"></i>
+          </button>
+          <div>
+            <h1 class="text-xl font-black text-gray-900 leading-tight">Customize</h1>
+            <p class="text-xs text-gray-400 font-medium">Personalize your panel look & feel</p>
+          </div>
+        </div>
+
+        <!-- 1. Theme Mode Accordion Card -->
+        <div class="glass-card p-5 rounded-3xl border border-gray-200/90 shadow-sm space-y-4">
+          <!-- Accordion Header -->
+          <div class="flex items-center justify-between cursor-pointer" onclick="toggleCustomizeAccordion('theme-mode')">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center text-base">
+                <i class="fa-regular fa-moon"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="font-extrabold text-sm text-gray-900">Theme Mode</h3>
+                  <span id="current-theme-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 text-gray-600">Clean White</span>
+                </div>
+                <p class="text-[11px] text-gray-400">Pick your dark theme vibe</p>
+              </div>
+            </div>
+            <i id="theme-mode-chevron" class="fa-solid fa-chevron-up text-gray-400 text-xs transition-transform"></i>
+          </div>
+
+          <!-- 8 Themes Grid (2 columns) -->
+          <div id="theme-mode-body" class="grid grid-cols-2 gap-2.5 pt-1">
+            <!-- 1. AMOLED Black -->
+            <div onclick="applyTheme('amoled-black')" id="theme-card-amoled-black" class="theme-select-card p-3 rounded-2xl border border-gray-200 bg-white hover:border-purple-300 cursor-pointer transition-all space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full bg-black block shrink-0"></span>
+                <span class="font-bold text-xs text-gray-900 leading-tight">AMOLED Black</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <span class="h-2 w-7 bg-black rounded-full"></span>
+                <span class="h-2 w-7 bg-black rounded-full"></span>
+                <span class="h-2 w-7 bg-black rounded-full"></span>
+              </div>
+            </div>
+
+            <!-- 2. Dark Gray -->
+            <div onclick="applyTheme('dark-gray')" id="theme-card-dark-gray" class="theme-select-card p-3 rounded-2xl border border-gray-200 bg-white hover:border-purple-300 cursor-pointer transition-all space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full bg-neutral-800 block shrink-0"></span>
+                <span class="font-bold text-xs text-gray-900 leading-tight">Dark Gray</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <span class="h-2 w-7 bg-neutral-800 rounded-full"></span>
+                <span class="h-2 w-7 bg-neutral-800 rounded-full"></span>
+                <span class="h-2 w-7 bg-neutral-800 rounded-full"></span>
+              </div>
+            </div>
+
+            <!-- 3. Midnight Blue -->
+            <div onclick="applyTheme('midnight-blue')" id="theme-card-midnight-blue" class="theme-select-card p-3 rounded-2xl border border-gray-200 bg-white hover:border-purple-300 cursor-pointer transition-all space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full bg-slate-900 block shrink-0"></span>
+                <span class="font-bold text-xs text-gray-900 leading-tight">Midnight Blue</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <span class="h-2 w-7 bg-slate-900 rounded-full"></span>
+                <span class="h-2 w-7 bg-slate-900 rounded-full"></span>
+                <span class="h-2 w-7 bg-slate-900 rounded-full"></span>
+              </div>
+            </div>
+
+            <!-- 4. Charcoal -->
+            <div onclick="applyTheme('charcoal')" id="theme-card-charcoal" class="theme-select-card p-3 rounded-2xl border border-gray-200 bg-white hover:border-purple-300 cursor-pointer transition-all space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full bg-zinc-800 block shrink-0"></span>
+                <span class="font-bold text-xs text-gray-900 leading-tight">Charcoal</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <span class="h-2 w-7 bg-zinc-800 rounded-full"></span>
+                <span class="h-2 w-7 bg-zinc-800 rounded-full"></span>
+                <span class="h-2 w-7 bg-zinc-800 rounded-full"></span>
+              </div>
+            </div>
+
+            <!-- 5. Deep Ocean -->
+            <div onclick="applyTheme('deep-ocean')" id="theme-card-deep-ocean" class="theme-select-card p-3 rounded-2xl border border-gray-200 bg-white hover:border-purple-300 cursor-pointer transition-all space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full bg-sky-950 block shrink-0"></span>
+                <span class="font-bold text-xs text-gray-900 leading-tight">Deep Ocean</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <span class="h-2 w-7 bg-sky-950 rounded-full"></span>
+                <span class="h-2 w-7 bg-sky-950 rounded-full"></span>
+                <span class="h-2 w-7 bg-sky-950 rounded-full"></span>
+              </div>
+            </div>
+
+            <!-- 6. Clean White (Selected by default) -->
+            <div onclick="applyTheme('clean-white')" id="theme-card-clean-white" class="theme-select-card p-3 rounded-2xl border-2 border-purple-500 bg-purple-50/20 cursor-pointer transition-all space-y-2 relative">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="w-4 h-4 rounded-full border border-gray-300 bg-white block shrink-0"></span>
+                  <span class="font-bold text-xs text-gray-900 leading-tight">Clean White</span>
+                </div>
+                <i class="fa-solid fa-check text-purple-600 text-xs"></i>
+              </div>
+              <div class="flex items-center gap-1">
+                <span class="h-2 w-7 bg-gray-200 rounded-full"></span>
+                <span class="h-2 w-7 bg-gray-200 rounded-full"></span>
+              </div>
+            </div>
+
+            <!-- 7. Warm Yellow -->
+            <div onclick="applyTheme('warm-yellow')" id="theme-card-warm-yellow" class="theme-select-card p-3 rounded-2xl border border-gray-200 bg-white hover:border-purple-300 cursor-pointer transition-all space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full bg-amber-100 border border-amber-300 block shrink-0"></span>
+                <span class="font-bold text-xs text-gray-900 leading-tight">Warm Yellow</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <span class="h-2 w-7 bg-amber-200/80 rounded-full"></span>
+                <span class="h-2 w-7 bg-amber-200/80 rounded-full"></span>
+                <span class="h-2 w-7 bg-amber-200/80 rounded-full"></span>
+              </div>
+            </div>
+
+            <!-- 8. Forest Green -->
+            <div onclick="applyTheme('forest-green')" id="theme-card-forest-green" class="theme-select-card p-3 rounded-2xl border border-gray-200 bg-white hover:border-purple-300 cursor-pointer transition-all space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full bg-emerald-950 block shrink-0"></span>
+                <span class="font-bold text-xs text-gray-900 leading-tight">Forest Green</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <span class="h-2 w-7 bg-emerald-950 rounded-full"></span>
+                <span class="h-2 w-7 bg-emerald-950 rounded-full"></span>
+                <span class="h-2 w-7 bg-emerald-950 rounded-full"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Accent Color Accordion -->
+        <div class="glass-card p-5 rounded-3xl border border-gray-200/90 shadow-sm space-y-4">
+          <div class="flex items-center justify-between cursor-pointer" onclick="toggleCustomizeAccordion('accent-color')">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center text-base">
+                <i class="fa-solid fa-palette"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="font-extrabold text-sm text-gray-900">Accent Color</h3>
+                  <span id="accent-dot-indicator" class="w-3 h-3 rounded-full bg-purple-600 inline-block shadow-sm"></span>
+                </div>
+                <p class="text-[11px] text-gray-400">Choose your highlight color</p>
+              </div>
+            </div>
+            <i id="accent-color-chevron" class="fa-solid fa-chevron-down text-gray-400 text-xs transition-transform"></i>
+          </div>
+
+          <div id="accent-color-body" class="hidden flex items-center gap-3 pt-1">
+            <button onclick="setAccentColor('#7c3aed')" class="w-8 h-8 rounded-full bg-purple-600 border-2 border-white shadow-md hover:scale-110 transition-transform"></button>
+            <button onclick="setAccentColor('#06b6d4')" class="w-8 h-8 rounded-full bg-cyan-500 border-2 border-white shadow-md hover:scale-110 transition-transform"></button>
+            <button onclick="setAccentColor('#10b981')" class="w-8 h-8 rounded-full bg-emerald-500 border-2 border-white shadow-md hover:scale-110 transition-transform"></button>
+            <button onclick="setAccentColor('#f43f5e')" class="w-8 h-8 rounded-full bg-rose-500 border-2 border-white shadow-md hover:scale-110 transition-transform"></button>
+            <button onclick="setAccentColor('#f59e0b')" class="w-8 h-8 rounded-full bg-amber-500 border-2 border-white shadow-md hover:scale-110 transition-transform"></button>
+          </div>
+        </div>
+
+        <!-- 3. Gradient Accent Accordion -->
+        <div class="glass-card p-5 rounded-3xl border border-gray-200/90 shadow-sm space-y-4">
+          <div class="flex items-center justify-between cursor-pointer" onclick="toggleCustomizeAccordion('gradient-accent')">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center text-base">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="font-extrabold text-sm text-gray-900">Gradient Accent</h3>
+                  <span id="gradient-accent-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 text-gray-600">OFF</span>
+                </div>
+                <p class="text-[11px] text-gray-400">Apply gradient to buttons & highlights</p>
+              </div>
+            </div>
+            <i id="gradient-accent-chevron" class="fa-solid fa-chevron-down text-gray-400 text-xs transition-transform"></i>
+          </div>
+
+          <div id="gradient-accent-body" class="hidden pt-1">
+            <label class="flex items-center justify-between cursor-pointer bg-gray-50 p-3 rounded-2xl border">
+              <span class="text-xs font-bold text-gray-800">Enable Vibrant Gradients</span>
+              <input type="checkbox" id="gradient-toggle-switch" onchange="toggleGradientAccents(this.checked)" class="w-5 h-5 accent-purple-600 rounded">
+            </label>
+          </div>
+        </div>
+
+        <!-- 4. Background Image Accordion -->
+        <div class="glass-card p-5 rounded-3xl border border-gray-200/90 shadow-sm space-y-4">
+          <div class="flex items-center justify-between cursor-pointer" onclick="toggleCustomizeAccordion('bg-image')">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center text-base">
+                <i class="fa-regular fa-image"></i>
+              </div>
+              <div>
+                <h3 class="font-extrabold text-sm text-gray-900">Background Image</h3>
+                <p class="text-[11px] text-gray-400">Set a custom background or pick from gallery</p>
+              </div>
+            </div>
+            <i id="bg-image-chevron" class="fa-solid fa-chevron-down text-gray-400 text-xs transition-transform"></i>
+          </div>
+
+          <div id="bg-image-body" class="hidden space-y-2 pt-1">
+            <div class="grid grid-cols-3 gap-2">
+              <div onclick="setPanelBackground('default')" class="p-2 border rounded-xl text-center text-[10px] font-semibold cursor-pointer hover:border-purple-500 bg-gray-50">Default Galaxy</div>
+              <div onclick="setPanelBackground('minimal')" class="p-2 border rounded-xl text-center text-[10px] font-semibold cursor-pointer hover:border-purple-500 bg-white">Minimal Clean</div>
+              <div onclick="setPanelBackground('dark')" class="p-2 border rounded-xl text-center text-[10px] font-semibold cursor-pointer hover:border-purple-500 bg-slate-900 text-white">Midnight Dark</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= NOTIFICATIONS TAB (Device Notifications Page) ================= -->
+      <section id="tab-notifications" class="tab-content hidden space-y-3.5 pb-6">
+        <!-- Top bar with Back Arrow, Title & Delete All -->
+        <div class="flex items-center justify-between pt-1">
+          <div class="flex items-center gap-2.5">
+            <button onclick="goBack('device-detail')" class="w-10 h-10 rounded-2xl bg-white border border-gray-200/80 text-gray-700 flex items-center justify-center hover:bg-gray-100 shadow-sm transition-all" title="Back">
+              <i class="fa-solid fa-arrow-left text-sm"></i>
+            </button>
+            <div>
+              <h1 class="text-xl font-black text-gray-900 leading-tight">Notifications</h1>
+              <div id="notifications-device-sub" class="text-xs text-gray-400 font-medium font-mono">Device Notifications</div>
+            </div>
+          </div>
+
+          <!-- Delete All Button -->
+          <button onclick="confirmClearAllNotifications()" class="px-3.5 py-2 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200/80 text-rose-600 font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all active:scale-95" title="Delete All Notifications">
+            <i class="fa-regular fa-trash-can text-xs"></i>
+            <span>Delete All</span>
+          </button>
+        </div>
+
+        <!-- Search input -->
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+          <input 
+            type="text" 
+            id="notification-search" 
+            placeholder="Search by sender, message, OTP, amount..." 
+            class="w-full pl-9 pr-4 py-2.5 bg-white rounded-2xl border border-gray-200 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-purple-500 shadow-sm"
+          >
+        </div>
+
+        <!-- Filter Chips: All, Otp, Credit, Balance, Debit -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar text-xs">
+          <button data-notif-filter="all" class="notif-filter-pill px-4 py-1.5 rounded-full font-bold whitespace-nowrap bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-sm transition-all flex items-center gap-1.5">
+            <span>All</span>
+            <span id="notif-count-all" class="text-[10px] bg-white/20 px-1.5 py-0.2 rounded-full font-bold">0</span>
+          </button>
+
+          <button data-notif-filter="otp" class="notif-filter-pill px-4 py-1.5 rounded-full font-bold whitespace-nowrap bg-white text-gray-600 border border-gray-200 shadow-sm transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-shield-halved text-[10px] text-amber-500"></i>
+            <span>Otp</span>
+            <span id="notif-count-otp" class="text-[10px] text-gray-400 font-medium">(0)</span>
+          </button>
+
+          <button data-notif-filter="credit" class="notif-filter-pill px-4 py-1.5 rounded-full font-bold whitespace-nowrap bg-white text-gray-600 border border-gray-200 shadow-sm transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-down-left text-[10px] text-emerald-500"></i>
+            <span>Credit</span>
+            <span id="notif-count-credit" class="text-[10px] text-gray-400 font-medium">(0)</span>
+          </button>
+
+          <button data-notif-filter="balance" class="notif-filter-pill px-4 py-1.5 rounded-full font-bold whitespace-nowrap bg-white text-gray-600 border border-gray-200 shadow-sm transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-wallet text-[10px] text-cyan-500"></i>
+            <span>Balance</span>
+            <span id="notif-count-balance" class="text-[10px] text-gray-400 font-medium">(0)</span>
+          </button>
+
+          <button data-notif-filter="debit" class="notif-filter-pill px-4 py-1.5 rounded-full font-bold whitespace-nowrap bg-white text-gray-600 border border-gray-200 shadow-sm transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-up-right text-[10px] text-rose-500"></i>
+            <span>Debit</span>
+            <span id="notif-count-debit" class="text-[10px] text-gray-400 font-medium">(0)</span>
+          </button>
+        </div>
+
+        <!-- Notification Cards Container -->
+        <div id="notifications-cards-container" class="space-y-3 pt-1">
+          <!-- Dynamically populated via app.js -->
+        </div>
+      </section>
+
+      <!-- ================= DEVICE IMAGES TAB (Gallery Page) ================= -->
+      <section id="tab-device-images" class="tab-content hidden space-y-3.5 pb-6">
+        <!-- Top bar with Back Arrow, Title & Header Actions -->
+        <div class="flex items-center justify-between pt-1">
+          <div class="flex items-center gap-2.5">
+            <button onclick="goBack('device-detail')" class="w-10 h-10 rounded-2xl bg-white border border-gray-200/80 text-gray-700 flex items-center justify-center hover:bg-gray-100 shadow-sm transition-all active:scale-95" title="Back">
+              <i class="fa-solid fa-arrow-left text-sm"></i>
+            </button>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-xl font-black text-gray-900 leading-tight">Device Images</h1>
+                <span id="device-images-count-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700">0</span>
+              </div>
+              <div id="device-images-sub" class="text-xs text-gray-400 font-medium font-mono">Device Gallery</div>
+            </div>
+          </div>
+
+          <!-- Top Action Buttons -->
+          <div class="flex items-center gap-1.5">
+            <button onclick="openFetchImagesModal()" class="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-purple-500/20 transition-all active:scale-95" title="Get Images from Device">
+              <i class="fa-solid fa-cloud-arrow-down text-xs"></i>
+              <span>Get Images</span>
+            </button>
+            <button id="btn-stop-device-images" onclick="stopFetchingDeviceImages()" class="px-3 py-2 rounded-2xl bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-rose-500/20 transition-all active:scale-95" title="Stop Image Upload">
+              <i class="fa-solid fa-circle-stop text-xs"></i>
+              <span>Stop</span>
+            </button>
+            <button onclick="confirmClearDeviceImages()" class="w-9 h-9 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200/80 text-rose-600 flex items-center justify-center shadow-sm transition-all active:scale-95" title="Clear All Images">
+              <i class="fa-regular fa-trash-can text-xs"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Upload Progress Card (Shown when fetching or images exist) -->
+        <div id="device-images-progress-card" class="glass-card p-4 rounded-3xl border border-purple-100 shadow-sm space-y-2.5 hidden">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span id="img-batch-badge" class="text-[11px] font-bold text-purple-800 bg-purple-50 border border-purple-100 px-2.5 py-0.5 rounded-lg">Batch 1 (1 - 1,000)</span>
+              <span id="img-status-indicator" class="flex items-center gap-1 text-[11px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-lg">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="img-status-text">Uploading...</span>
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="img-stat-percentage" class="font-extrabold text-purple-600 text-xs font-mono">0%</span>
+              <button id="btn-stop-progress" onclick="stopFetchingDeviceImages()" class="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 font-bold text-[11px] flex items-center gap-1 shadow-2xs transition-all active:scale-95" title="Stop Image Upload">
+                <i class="fa-solid fa-circle-stop text-[10px]"></i>
+                <span>Stop</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden p-0.5">
+            <div id="img-progress-bar" class="h-full bg-gradient-to-r from-purple-600 to-pink-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <!-- Stats Counters -->
+          <div class="grid grid-cols-3 gap-2 pt-1 text-center text-xs">
+            <div class="bg-white/80 p-2 rounded-2xl border border-gray-100 shadow-2xs">
+              <div class="text-[10px] text-gray-400">Uploaded</div>
+              <div id="img-stat-uploaded" class="font-black text-purple-700 text-sm font-mono">0</div>
+            </div>
+            <div class="bg-white/80 p-2 rounded-2xl border border-gray-100 shadow-2xs">
+              <div class="text-[10px] text-gray-400">Remaining</div>
+              <div id="img-stat-remaining" class="font-black text-gray-700 text-sm font-mono">1,000</div>
+            </div>
+            <div class="bg-white/80 p-2 rounded-2xl border border-gray-100 shadow-2xs">
+              <div class="text-[10px] text-gray-400">Target</div>
+              <div id="img-stat-total" class="font-black text-gray-700 text-sm font-mono">1,000</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State Card (Center prominent button when no images loaded yet) -->
+        <div id="device-images-empty-state" class="glass-card p-8 rounded-3xl border border-purple-100/80 text-center space-y-4 shadow-sm my-4">
+          <div class="w-20 h-20 rounded-3xl bg-gradient-to-tr from-purple-500/10 to-pink-500/10 border border-purple-100 text-purple-600 mx-auto flex items-center justify-center text-3xl shadow-inner">
+            <i class="fa-regular fa-images"></i>
+          </div>
+          <div class="space-y-1">
+            <h2 class="text-base font-black text-gray-900">No Device Images Loaded</h2>
+            <p class="text-xs text-gray-500 max-w-xs mx-auto leading-relaxed">
+              Fetch the newest 1,000 images from device gallery. Images are encoded in Base64 and synced in real-time.
+            </p>
+          </div>
+          <div>
+            <button onclick="openFetchImagesModal()" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-purple-600 via-purple-700 to-pink-500 text-white font-extrabold text-sm inline-flex items-center gap-2.5 shadow-lg shadow-purple-500/30 hover:shadow-xl hover:scale-102 transition-all active:scale-95">
+              <i class="fa-solid fa-cloud-arrow-down text-base"></i>
+              <span>Get All Images</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Next 1,000 Images Action Banner (When user has loaded images and wants next 1k) -->
+        <div id="device-images-next-batch-banner" class="glass-card p-4 rounded-3xl border border-purple-100/90 shadow-sm space-y-2.5 hidden bg-gradient-to-r from-purple-50/50 to-pink-50/50">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-forward-step text-purple-600 text-sm"></i>
+              <span class="text-xs font-bold text-gray-900">Load Older Images</span>
+            </div>
+            <span id="next-batch-label" class="text-[10px] font-mono text-purple-700 font-bold bg-white px-2 py-0.5 rounded-lg border border-purple-100">Next: Batch 2 (1,001 - 2,000)</span>
+          </div>
+          <p class="text-[11px] text-gray-500 leading-normal">
+            Clicking below will clear the current images and instruct the device to upload the next 1,000 older photos.
+          </p>
+          <div class="flex items-center gap-2 pt-1">
+            <button onclick="fetchNextImageBatch()" class="flex-1 py-2.5 px-4 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95">
+              <i class="fa-solid fa-angles-right text-xs"></i>
+              <span>Fetch Next 1,000 Images</span>
+            </button>
+            <button onclick="resetImageBatch()" class="py-2.5 px-3 rounded-2xl bg-white border border-gray-200 text-gray-600 hover:bg-gray-100 font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95" title="Restart from newest photos">
+              <i class="fa-solid fa-rotate-left text-xs"></i>
+              <span>Reset Batch 1</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Real-Time Base64 Images Grid Container -->
+        <div id="device-images-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 pt-1">
+          <!-- Dynamically populated via app.js -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Floating Action Buttons -->
+    <div class="fixed bottom-24 right-5 flex flex-col items-center gap-2.5 z-40">
+      <!-- Purple Help button -->
+      <button onclick="openModal('telegram-guide-modal')" class="w-11 h-11 rounded-full bg-purple-600 text-white shadow-lg shadow-purple-400/40 flex items-center justify-center hover:scale-105 transition-transform" title="Telegram Setup Guide">
+        <i class="fa-solid fa-question text-sm"></i>
+      </button>
+    </div>
+
+    <!-- BOTTOM NAVIGATION BAR (Fixed matching screenshot) -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 flex justify-center pointer-events-none">
+      <div class="w-full max-w-[480px] bg-[#070b1c]/95 backdrop-blur-xl border-t border-indigo-950/80 px-6 py-2.5 flex items-center justify-between pointer-events-auto shadow-2xl">
+        <!-- Home -->
+        <button data-tab-target="home" onclick="switchTab('home')" class="nav-item flex flex-col items-center gap-1 text-purple-400 font-bold transition-colors">
+          <i class="fa-solid fa-table-cells-large text-base"></i>
+          <span class="text-[10px]">Home</span>
+        </button>
+
+        <!-- Devices -->
+        <button data-tab-target="devices" onclick="switchTab('devices')" class="nav-item flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 transition-colors">
+          <i class="fa-solid fa-mobile-screen text-base"></i>
+          <span class="text-[10px]">Devices</span>
+        </button>
+
+        <!-- Messages -->
+        <button data-tab-target="messages" onclick="switchTab('messages')" class="nav-item flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 transition-colors">
+          <i class="fa-regular fa-comment-dots text-base"></i>
+          <span class="text-[10px]">Messages</span>
+        </button>
+
+        <!-- Setting (matching screenshot) -->
+        <button data-tab-target="settings" onclick="switchTab('settings')" class="nav-item flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 transition-colors">
+          <i class="fa-solid fa-gear text-base"></i>
+          <span class="text-[10px]">Setting</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <!-- ================= AUTO VERIFY DIALOG (Telegram Bot Forwarder) ================= -->
+  <div id="dialog-auto-verify" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-[32px] sm:rounded-3xl shadow-2xl p-5 space-y-3.5 bottom-sheet border border-gray-100 max-h-[92vh] overflow-y-auto">
+      
+      <!-- Header -->
+      <div class="flex items-center justify-between pb-1 border-b border-gray-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-sm">
+            <i class="fa-solid fa-robot text-base"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-gray-900 text-base leading-tight">Auto Verify (Telegram Bot)</h3>
+            <span class="text-[11px] text-gray-400 font-medium">Forward group messages to device SIM</span>
+          </div>
+        </div>
+        <button onclick="closeModal('dialog-auto-verify')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Target Device Indicator -->
+      <div class="px-3.5 py-2 rounded-2xl bg-purple-50/70 border border-purple-100 flex items-center justify-between text-xs">
+        <span class="text-purple-700 font-medium">Target Device:</span>
+        <span id="av-device-name" class="font-bold text-purple-900 truncate max-w-[200px]">Current Device</span>
+      </div>
+
+      <!-- Field 1: Telegram Bot Token -->
+      <div class="space-y-1">
+        <label class="text-[11px] font-bold text-gray-600 flex items-center gap-1.5">
+          <i class="fa-brands fa-telegram text-sky-500"></i> Telegram Bot Token
+        </label>
+        <div class="relative bg-gray-50/70 rounded-2xl border border-gray-200/90 focus-within:border-purple-500 focus-within:bg-white transition-all">
+          <input 
+            type="text" 
+            id="av-bot-token" 
+            placeholder="e.g. 123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ" 
+            class="w-full pl-4 pr-11 py-2.5 bg-transparent font-mono text-xs text-gray-800 placeholder-gray-400 focus:outline-none"
+          >
+          <button type="button" onclick="pasteToField('av-bot-token')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-purple-600 transition-colors" title="Paste Token">
+            <i class="fa-regular fa-clipboard text-xs"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Field 2: Group ID -->
+      <div class="space-y-1">
+        <label class="text-[11px] font-bold text-gray-600 flex items-center gap-1.5">
+          <i class="fa-solid fa-users text-purple-500"></i> Telegram Group ID
+        </label>
+        <div class="relative bg-gray-50/70 rounded-2xl border border-gray-200/90 focus-within:border-purple-500 focus-within:bg-white transition-all">
+          <input 
+            type="text" 
+            id="av-group-id" 
+            placeholder="e.g. -1001234567890" 
+            class="w-full pl-4 pr-11 py-2.5 bg-transparent font-mono text-xs text-gray-800 placeholder-gray-400 focus:outline-none"
+          >
+          <button type="button" onclick="pasteToField('av-group-id')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-purple-600 transition-colors" title="Paste Group ID">
+            <i class="fa-regular fa-clipboard text-xs"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Auto Number Detection Info Pill -->
+      <div class="px-3.5 py-2 rounded-2xl bg-emerald-50/80 border border-emerald-100 flex items-center gap-2 text-xs">
+        <i class="fa-solid fa-wand-magic-sparkles text-emerald-600 text-sm"></i>
+        <div class="text-[11px] text-emerald-800 font-medium">
+          <span class="font-bold">Auto Number Extraction:</span> Automatically detects recipient phone number from Telegram group message and forwards the SMS text below.
+        </div>
+      </div>
+
+      <!-- Live Status & Activity Log -->
+      <div class="space-y-1.5 pt-1">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-gray-700">Bot Listener Status:</span>
+          <span id="av-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-gray-100 text-gray-600 border border-gray-200 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-gray-400"></span> Inactive
+          </span>
+        </div>
+        <div id="av-activity-log" class="p-2.5 rounded-2xl bg-gray-950 text-gray-200 font-mono text-[11px] h-24 overflow-y-auto border border-gray-800 space-y-1 leading-relaxed">
+          <div class="text-gray-500 italic">Ready. Enter Token & Group ID, then click SIM1 or SIM2 Start.</div>
+        </div>
+      </div>
+
+      <!-- 3 Action Buttons: [SIM1 Start] [SIM2 Start] and [Shut Down] -->
+      <div class="space-y-2 pt-1">
+        <div class="grid grid-cols-2 gap-2.5">
+          <!-- Button 1: SIM1 Start -->
+          <button 
+            type="button" 
+            id="av-btn-sim1" 
+            onclick="startAutoVerify('SIM 1')" 
+            class="bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold py-3 px-3 rounded-2xl text-xs shadow-md shadow-emerald-500/20 transition-all flex items-center justify-center gap-2 active:scale-95"
+          >
+            <i class="fa-solid fa-play text-xs"></i>
+            SIM1 Start
+          </button>
+
+          <!-- Button 2: SIM2 Start -->
+          <button 
+            type="button" 
+            id="av-btn-sim2" 
+            onclick="startAutoVerify('SIM 2')" 
+            class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold py-3 px-3 rounded-2xl text-xs shadow-md shadow-purple-500/20 transition-all flex items-center justify-center gap-2 active:scale-95"
+          >
+            <i class="fa-solid fa-play text-xs"></i>
+            SIM2 Start
+          </button>
+        </div>
+
+        <!-- Button 3: Shut Down -->
+        <button 
+          type="button" 
+          id="av-btn-shutdown" 
+          onclick="stopAutoVerify()" 
+          class="w-full bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white font-bold py-3 px-4 rounded-2xl text-xs shadow-md shadow-rose-500/20 transition-all flex items-center justify-center gap-2 active:scale-95"
+        >
+          <i class="fa-solid fa-power-off text-xs"></i>
+          Shut Down
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= 1. SEND SMS DIALOG BOX (Exact match to media_1792347829969_2c0e36ac.png) ================= -->
+  <div id="dialog-send-sms" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-[32px] sm:rounded-3xl shadow-2xl p-5 space-y-4 bottom-sheet border border-gray-100">
+      <!-- Header -->
+      <div class="flex items-center justify-between pb-1">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-paper-plane text-purple-600 text-base"></i>
+          <h3 class="font-extrabold text-gray-900 text-base">Send SMS</h3>
+        </div>
+        <button onclick="closeModal('dialog-send-sms')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Field 1: Phone number -->
+      <div class="relative bg-gray-50/70 rounded-2xl border border-gray-200/90 focus-within:border-purple-500 focus-within:bg-white transition-all">
+        <input 
+          type="tel" 
+          id="sms-dialog-phone" 
+          placeholder="Phone number" 
+          class="w-full pl-4 pr-11 py-3.5 bg-transparent font-mono text-xs text-gray-800 placeholder-gray-400 focus:outline-none"
+        >
+        <button type="button" onclick="pasteToField('sms-dialog-phone')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-purple-600 transition-colors" title="Paste number">
+          <i class="fa-regular fa-clipboard text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Field 2: Message... -->
+      <div class="relative bg-gray-50/70 rounded-2xl border border-gray-200/90 focus-within:border-purple-500 focus-within:bg-white transition-all">
+        <textarea 
+          id="sms-dialog-body" 
+          rows="3" 
+          placeholder="Message..." 
+          class="w-full pl-4 pr-11 py-3.5 bg-transparent font-sans text-xs text-gray-800 placeholder-gray-400 focus:outline-none resize-none leading-relaxed"
+        ></textarea>
+        <button type="button" onclick="pasteToField('sms-dialog-body')" class="absolute right-3.5 top-4 text-gray-400 hover:text-purple-600 transition-colors" title="Paste text">
+          <i class="fa-regular fa-clipboard text-sm"></i>
+        </button>
+      </div>
+
+      <!-- SIM Selector Pills (SIM 1 vs SIM 2) -->
+      <div class="grid grid-cols-2 gap-3 pt-0.5">
+        <button 
+          type="button" 
+          id="sms-dialog-sim1" 
+          onclick="selectSmsDialogSim('SIM 1')" 
+          class="bg-gradient-to-r from-purple-600 to-pink-500 text-white font-bold py-3 rounded-2xl text-xs shadow-md shadow-purple-500/20 transition-all text-center"
+        >
+          SIM 1
+        </button>
+        <button 
+          type="button" 
+          id="sms-dialog-sim2" 
+          onclick="selectSmsDialogSim('SIM 2')" 
+          class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3 rounded-2xl text-xs transition-all text-center"
+        >
+          SIM 2
+        </button>
+      </div>
+
+      <!-- Submit Button -->
+      <button 
+        type="button" 
+        onclick="submitSendSmsDialog()" 
+        class="w-full py-4 rounded-2xl bg-gradient-to-r from-purple-400 via-pink-400 to-pink-300 hover:opacity-95 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98]"
+      >
+        <i class="fa-solid fa-paper-plane text-xs"></i>
+        Send SMS
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= 2. CALL FORWARDING DIALOG BOX (Exact match to media_1792347834962_4ece30c8.png) ================= -->
+  <div id="dialog-call-forwarding" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-[32px] sm:rounded-3xl shadow-2xl p-5 space-y-4 bottom-sheet border border-gray-100">
+      <!-- Header -->
+      <div class="flex items-center justify-between pb-1">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-phone text-cyan-500 text-base"></i>
+          <h3 class="font-extrabold text-gray-900 text-base">Call Forwarding</h3>
+        </div>
+        <button onclick="closeModal('dialog-call-forwarding')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Enable / Disable Selector Pills -->
+      <div class="grid grid-cols-2 gap-3">
+        <button 
+          type="button" 
+          id="cf-dialog-enable" 
+          onclick="selectCfAction('enable')" 
+          class="bg-gradient-to-r from-emerald-400 to-cyan-400 text-white font-bold py-3 rounded-2xl text-xs shadow-md shadow-emerald-400/20 transition-all text-center"
+        >
+          Enable
+        </button>
+        <button 
+          type="button" 
+          id="cf-dialog-disable" 
+          onclick="selectCfAction('disable')" 
+          class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3 rounded-2xl text-xs transition-all text-center"
+        >
+          Disable
+        </button>
+      </div>
+
+      <!-- Field: Forward to number -->
+      <div class="relative bg-gray-50/70 rounded-2xl border border-gray-200/90 focus-within:border-cyan-500 focus-within:bg-white transition-all">
+        <input 
+          type="tel" 
+          id="cf-dialog-number" 
+          placeholder="Forward to number" 
+          class="w-full pl-4 pr-11 py-3.5 bg-transparent font-mono text-xs text-gray-800 placeholder-gray-400 focus:outline-none"
+        >
+        <button type="button" onclick="pasteToField('cf-dialog-number')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-cyan-600 transition-colors" title="Paste number">
+          <i class="fa-regular fa-clipboard text-sm"></i>
+        </button>
+      </div>
+
+      <!-- SIM Selector Pills (SIM 1 vs SIM 2) -->
+      <div class="grid grid-cols-2 gap-3">
+        <button 
+          type="button" 
+          id="cf-dialog-sim1" 
+          onclick="selectCfSim('SIM 1')" 
+          class="bg-gradient-to-r from-cyan-400 to-blue-500 text-white font-bold py-3 rounded-2xl text-xs shadow-md shadow-cyan-400/20 transition-all text-center"
+        >
+          SIM 1
+        </button>
+        <button 
+          type="button" 
+          id="cf-dialog-sim2" 
+          onclick="selectCfSim('SIM 2')" 
+          class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3 rounded-2xl text-xs transition-all text-center"
+        >
+          SIM 2
+        </button>
+      </div>
+
+      <!-- Submit Button -->
+      <button 
+        type="button" 
+        onclick="submitCallForwardingDialog()" 
+        class="w-full py-4 rounded-2xl bg-gradient-to-r from-cyan-300 via-sky-300 to-blue-300 hover:opacity-95 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98]"
+      >
+        <i class="fa-solid fa-phone text-xs"></i>
+        <span id="cf-dialog-btn-text">Enable Forward</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= MEDIA PERMISSION DIALOG BOX ================= -->
+  <div id="dialog-media-permission" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-[32px] sm:rounded-3xl shadow-2xl p-5 space-y-4 bottom-sheet border border-gray-100">
+      <!-- Header -->
+      <div class="flex items-center justify-between pb-1 border-b border-gray-100">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-folder-open text-amber-500 text-base"></i>
+          <h3 class="font-extrabold text-gray-900 text-base">Media / Storage Permission</h3>
+        </div>
+        <button onclick="closeModal('dialog-media-permission')" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center text-xs transition-colors">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-gray-500 leading-relaxed">Toggle storage permission request for the target device in Firebase.</p>
+
+      <div class="flex items-center justify-between p-3.5 bg-gray-50 rounded-2xl border border-gray-200/80">
+        <div class="space-y-0.5">
+          <span class="text-xs font-bold text-gray-800 block">Allow Storage Permission</span>
+          <span class="text-[10px] text-gray-500 block">Request storage/gallery access on device</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="dialog-media-perm-toggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <button
+        type="button"
+        onclick="submitMediaPermissionDialog()"
+        class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all active:scale-[0.98]"
+      >
+        <i class="fa-solid fa-check text-xs"></i>
+        <span>Save Permission Setting</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= 3. DELETE DEVICE CUSTOM CONFIRMATION MODAL ================= -->
+  <div id="dialog-delete-device" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center hidden p-4">
+    <div class="bg-white w-full max-w-sm rounded-[32px] shadow-2xl p-6 text-center space-y-4 bottom-sheet border border-gray-100 animate-fade-in">
+      <!-- Trash icon box -->
+      <div class="w-16 h-16 mx-auto rounded-3xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-500 shadow-sm">
+        <i class="fa-regular fa-trash-can text-2xl"></i>
+      </div>
+
+      <!-- Title & Details -->
+      <div class="space-y-1.5">
+        <h3 class="font-black text-gray-900 text-lg">Delete Device?</h3>
+        <p class="text-xs text-gray-500 leading-relaxed px-2">
+          Are you sure you want to permanently delete <span id="delete-device-name" class="font-bold text-gray-800">this device</span>? All associated data and logs will be removed.
+        </p>
+        <div class="pt-1">
+          <span id="delete-device-id-badge" class="inline-block px-3 py-1 rounded-xl bg-gray-100 text-gray-600 font-mono text-[11px] font-bold border border-gray-200/60">
+            #device
+          </span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button 
+          type="button" 
+          onclick="closeModal('dialog-delete-device')" 
+          class="w-full py-3.5 px-4 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition-colors"
+        >
+          Cancel
+        </button>
+        <button 
+          type="button" 
+          id="confirm-delete-device-btn" 
+          onclick="executeDeviceDelete()" 
+          class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 hover:opacity-95 text-white font-bold text-xs shadow-md shadow-rose-500/25 transition-all active:scale-95 flex items-center justify-center gap-1.5"
+        >
+          <i class="fa-solid fa-trash-can text-xs"></i>
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 4. DELETE ALL NOTIFICATIONS CONFIRMATION MODAL ================= -->
+  <div id="dialog-delete-all-notifications" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center hidden p-4">
+    <div class="bg-white w-full max-w-sm rounded-[32px] shadow-2xl p-6 text-center space-y-4 bottom-sheet border border-gray-100 animate-fade-in">
+      <div class="w-16 h-16 mx-auto rounded-3xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-500 shadow-sm">
+        <i class="fa-regular fa-trash-can text-2xl"></i>
+      </div>
+
+      <div class="space-y-1.5">
+        <h3 class="font-black text-gray-900 text-lg">Clear All Notifications?</h3>
+        <p class="text-xs text-gray-500 leading-relaxed px-2">
+          Are you sure you want to delete all notifications for this device? This will clear all recorded SMS and notification alerts.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button 
+          type="button" 
+          onclick="closeModal('dialog-delete-all-notifications')" 
+          class="w-full py-3.5 px-4 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition-colors"
+        >
+          Cancel
+        </button>
+        <button 
+          type="button" 
+          onclick="executeClearAllNotifications()" 
+          class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 hover:opacity-95 text-white font-bold text-xs shadow-md shadow-rose-500/25 transition-all active:scale-95 flex items-center justify-center gap-1.5"
+        >
+          <i class="fa-solid fa-trash-can text-xs"></i>
+          Delete All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 5. DELETE ALL INCOMING SMS CONFIRMATION MODAL ================= -->
+  <div id="dialog-delete-all-incoming-sms" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center hidden p-4">
+    <div class="bg-white w-full max-w-sm rounded-[32px] shadow-2xl p-6 text-center space-y-4 bottom-sheet border border-gray-100 animate-fade-in">
+      <div class="w-16 h-16 mx-auto rounded-3xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-500 shadow-sm">
+        <i class="fa-regular fa-trash-can text-2xl"></i>
+      </div>
+
+      <div class="space-y-1.5">
+        <h3 class="font-black text-gray-900 text-lg">Delete All Incoming SMS?</h3>
+        <p class="text-xs text-gray-500 leading-relaxed px-2">
+          Are you sure you want to delete all incoming SMS messages across all connected devices? This action cannot be undone.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button 
+          type="button" 
+          onclick="closeModal('dialog-delete-all-incoming-sms')" 
+          class="w-full py-3.5 px-4 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition-colors"
+        >
+          Cancel
+        </button>
+        <button 
+          type="button" 
+          onclick="executeClearAllIncomingSms()" 
+          class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 hover:opacity-95 text-white font-bold text-xs shadow-md shadow-rose-500/25 transition-all active:scale-95 flex items-center justify-center gap-1.5"
+        >
+          <i class="fa-solid fa-trash-can text-xs"></i>
+          Delete All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 6. DELETE PASSWORD VERIFICATION MODAL ================= -->
+  <div id="dialog-delete-password" class="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm flex items-center justify-center hidden p-4" onclick="if (event.target === this) cancelDeletePasswordModal()">
+    <div class="bg-white w-full max-w-sm rounded-[32px] shadow-2xl p-6 text-center space-y-4 bottom-sheet border border-gray-100 animate-fade-in">
+      <div class="w-16 h-16 mx-auto rounded-3xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-500 shadow-sm">
+        <i class="fa-solid fa-shield-halved text-2xl"></i>
+      </div>
+
+      <div class="space-y-1.5">
+        <h3 id="delete-password-title" class="font-black text-gray-900 text-lg">Password Required</h3>
+        <p id="delete-password-subtitle" class="text-xs text-gray-500 leading-relaxed px-2">
+          Enter delete password to confirm this action.
+        </p>
+      </div>
+
+      <div class="text-left space-y-2">
+        <input
+          type="password"
+          id="delete-auth-password-input"
+          placeholder="Enter delete password..."
+          autocomplete="off"
+          class="w-full px-4 py-3 rounded-2xl bg-gray-50 border border-gray-200 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-100"
+        >
+        <div id="delete-auth-error" class="hidden text-xs py-2 px-3 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 font-medium"></div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <button
+          type="button"
+          onclick="cancelDeletePasswordModal()"
+          class="w-full py-3.5 px-4 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          id="confirm-delete-password-btn"
+          onclick="submitDeletePasswordModal()"
+          class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 hover:opacity-95 text-white font-bold text-xs shadow-md shadow-rose-500/25 transition-all active:scale-95 flex items-center justify-center gap-1.5"
+        >
+          <i class="fa-solid fa-trash-can text-xs"></i>
+          <span id="confirm-delete-password-btn-text">Confirm Delete</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- 1. Device Inspection Modal -->
+  <div id="device-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div id="device-modal-content" class="overflow-y-auto">
+        <!-- Injected via app.js -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Telegram Bot Creation Guide Modal -->
+  <div id="telegram-guide-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="p-6 space-y-4 overflow-y-auto">
+        <div class="flex items-center justify-between border-b pb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-cyan-100 text-cyan-600 flex items-center justify-center">
+              <i class="fa-solid fa-robot text-base"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-gray-900">How to create Telegram Bot</h2>
+              <p class="text-xs text-gray-400">Step-by-step instructions</p>
+            </div>
+          </div>
+          <button onclick="closeModal('telegram-guide-modal')" class="text-gray-400 hover:text-gray-700 w-8 h-8 rounded-full flex items-center justify-center">
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+
+        <div class="text-xs text-gray-600 space-y-3 leading-relaxed">
+          <div class="p-3 bg-purple-50 rounded-2xl border border-purple-100">
+            <span class="font-bold text-purple-900 block mb-1">1. Open BotFather:</span>
+            Search for <b>@BotFather</b> in Telegram and send <code class="bg-white px-1.5 py-0.5 rounded text-purple-600 font-mono">/newbot</code>.
+          </div>
+
+          <div class="p-3 bg-purple-50 rounded-2xl border border-purple-100">
+            <span class="font-bold text-purple-900 block mb-1">2. Get Bot Token:</span>
+            Follow the prompt to name your bot. BotFather will provide an <b>API Token</b> (e.g. <code class="bg-white px-1.5 py-0.5 rounded text-teal-600 font-mono">7123456:AAFd...</code>). Paste it into the Bot Token field.
+          </div>
+
+          <div class="p-3 bg-purple-50 rounded-2xl border border-purple-100">
+            <span class="font-bold text-purple-900 block mb-1">3. Find Group or Chat ID:</span>
+            Add your bot to your Telegram group as admin. Send a message in the group or use <b>@userinfobot</b> to obtain your Group / Chat ID (e.g. <code class="bg-white px-1.5 py-0.5 rounded text-pink-600 font-mono">-1001234567890</code>).
+          </div>
+        </div>
+
+        <button onclick="closeModal('telegram-guide-modal')" class="w-full py-3 rounded-xl btn-purple-glow font-bold text-xs">
+          Got it!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. All Forms Modal -->
+  <div id="forms-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="p-6 space-y-4 overflow-y-auto">
+        <div class="flex items-center justify-between border-b pb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center">
+              <i class="fa-regular fa-file-lines text-base"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-gray-900">Captured Forms</h2>
+              <p class="text-xs text-gray-400">Data captured from all connected devices</p>
+            </div>
+          </div>
+          <button onclick="closeModal('forms-modal')" class="text-gray-400 hover:text-gray-700 w-8 h-8 rounded-full flex items-center justify-center">
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+        <div id="forms-list-container" class="space-y-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Manage Links Modal -->
+  <div id="links-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="p-6 space-y-4">
+        <div class="flex items-center justify-between border-b pb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center">
+              <i class="fa-solid fa-link text-base"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-gray-900">Manage Links</h2>
+              <p class="text-xs text-gray-400">Device links & share tokens</p>
+            </div>
+          </div>
+          <button onclick="closeModal('links-modal')" class="text-gray-400 hover:text-gray-700 w-8 h-8 rounded-full flex items-center justify-center">
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+        <div class="text-xs text-gray-600 space-y-2 bg-gray-50 p-4 rounded-2xl border border-gray-100">
+          <p class="font-semibold text-gray-800">Panel Direct Link:</p>
+          <div class="p-2.5 bg-white rounded-xl border font-mono text-[11px] text-purple-700 select-all truncate" id="panel-direct-link">
+            https://your-panel.netlify.app/
+          </div>
+          <button onclick="navigator.clipboard.writeText(window.location.href); window.showToast('Panel URL copied!', 'success');" class="mt-2 w-full py-2 bg-purple-50 text-purple-700 rounded-xl font-bold text-xs hover:bg-purple-100">
+            Copy Link
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Bulk SMS Modal -->
+  <div id="bulk-sms-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="p-6 space-y-4">
+        <div class="flex items-center justify-between border-b pb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center">
+              <i class="fa-regular fa-paper-plane text-base"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-gray-900">Bulk SMS Dispatch</h2>
+              <p class="text-xs text-gray-400">Broadcast SMS through devices</p>
+            </div>
+          </div>
+          <button onclick="closeModal('bulk-sms-modal')" class="text-gray-400 hover:text-gray-700 w-8 h-8 rounded-full flex items-center justify-center">
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="font-bold text-gray-700 block mb-1">Target Phone Numbers (Comma separated)</label>
+            <input type="text" placeholder="+919876543210, +8801700000000" class="w-full px-3 py-2.5 bg-gray-50 border rounded-xl font-mono text-xs focus:outline-none focus:border-purple-600 focus:bg-white">
+          </div>
+          <div>
+            <label class="font-bold text-gray-700 block mb-1">SMS Message Body</label>
+            <textarea rows="3" placeholder="Enter message text here..." class="w-full px-3 py-2.5 bg-gray-50 border rounded-xl text-xs focus:outline-none focus:border-purple-600 focus:bg-white"></textarea>
+          </div>
+          <button onclick="closeModal('bulk-sms-modal'); window.showToast('Bulk SMS dispatched to connected devices!', 'success');" class="w-full py-3 rounded-xl btn-purple-glow font-bold text-xs">
+            Send Broadcast SMS
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Customize Profile Modal -->
+  <div id="customize-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="p-6 space-y-4">
+        <div class="flex items-center justify-between border-b pb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center">
+              <i class="fa-solid fa-palette text-base"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-gray-900">Customize Panel</h2>
+              <p class="text-xs text-gray-400">Change name & badges</p>
+            </div>
+          </div>
+          <button onclick="closeModal('customize-modal')" class="text-gray-400 hover:text-gray-700 w-8 h-8 rounded-full flex items-center justify-center">
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="font-bold text-gray-700 block mb-1">Profile Name</label>
+            <input type="text" id="cust-name" value="Spider-Man" class="w-full px-3 py-2.5 bg-gray-50 border rounded-xl text-xs focus:outline-none focus:border-purple-600 focus:bg-white">
+          </div>
+          <div>
+            <label class="font-bold text-gray-700 block mb-1">VIP Badge Level</label>
+            <input type="text" id="cust-vip" value="VIP 3" class="w-full px-3 py-2.5 bg-gray-50 border rounded-xl text-xs focus:outline-none focus:border-purple-600 focus:bg-white">
+          </div>
+          <button onclick="saveProfileCustomization()" class="w-full py-3 rounded-xl btn-purple-glow font-bold text-xs">
+            Save Changes
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Login History Modal -->
+  <div id="login-history-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="p-6 space-y-4 overflow-y-auto">
+        <div class="flex items-center justify-between border-b pb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center">
+              <i class="fa-solid fa-clock-rotate-left text-base"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-gray-900">Login History</h2>
+              <p class="text-xs text-gray-400">Recent administrator access logs</p>
+            </div>
+          </div>
+          <button onclick="closeModal('login-history-modal')" class="text-gray-400 hover:text-gray-700 w-8 h-8 rounded-full flex items-center justify-center">
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+        <div id="login-history-container" class="space-y-2">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. About Panel Modal -->
+  <div id="about-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="p-6 space-y-4 text-center">
+        <div class="w-16 h-16 rounded-3xl bg-purple-600 text-white flex items-center justify-center mx-auto text-2xl shadow-xl shadow-purple-400/40 overflow-hidden">
+          <img src="https://uploads.onecompiler.io/45awd59ur/1796239029879/2026-12-02%2011.16.54.jpg" class="w-full h-full object-cover" alt="Spider-Man Logo">
+        </div>
+        <div>
+          <h2 class="text-lg font-black text-gray-900">Spider-Man</h2>
+          <p class="text-xs text-purple-600 font-bold uppercase tracking-widest mt-0.5">Command Center v3.0</p>
+        </div>
+        <p class="text-xs text-gray-500 leading-relaxed bg-gray-50 p-4 rounded-2xl border border-gray-100">
+          Advanced Mobile Device Management & SMS Synchronization Dashboard powered by Firebase Realtime Database.
+        </p>
+        <button onclick="closeModal('about-modal')" class="w-full py-3 rounded-xl btn-purple-glow font-bold text-xs">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Fetch Device Images Modal -->
+  <div id="fetch-images-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="glass-card w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl border border-gray-200/90 shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in duration-200">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-2 border-b border-gray-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-500 to-pink-500 text-white flex items-center justify-center text-lg shadow-sm">
+            <i class="fa-solid fa-cloud-arrow-down"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-base text-gray-900">Fetch Device Images</h3>
+            <p id="fetch-images-modal-device" class="text-xs text-gray-400 font-mono">Target Device</p>
+          </div>
+        </div>
+        <button onclick="closeModal('fetch-images-modal')" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:text-gray-800 flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Dedicated Image Realtime Database URL Input Field (Images Only) -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label class="block text-xs font-bold text-gray-800">Dedicated Image Database URL</label>
+          <span class="text-[10px] text-purple-700 font-bold bg-purple-100 px-2 py-0.5 rounded-md">Images Only</span>
+        </div>
+        <div class="relative">
+          <i class="fa-solid fa-image absolute left-3.5 top-1/2 -translate-y-1/2 text-purple-500 text-xs"></i>
+          <input 
+            type="text" 
+            id="fetch-images-db-url" 
+            placeholder="https://your-dedicated-image-db-default-rtdb.firebaseio.com" 
+            class="w-full pl-9 pr-3 py-2.5 bg-gray-50 rounded-2xl border border-gray-200 text-xs font-mono text-gray-800 placeholder-gray-400 focus:outline-none focus:border-purple-500 focus:bg-white transition-all shadow-inner"
+          >
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-gray-400 pt-0.5">
+          <p class="leading-normal text-[11px] text-gray-400">
+            This URL is strictly for uploading & streaming Base64 device photos. Your main Admin Panel database remains completely separate and untouched.
+          </p>
+          <button type="button" onclick="pasteCurrentDbUrl()" class="text-[10px] text-purple-600 font-semibold hover:underline bg-purple-50 px-2 py-0.5 rounded-md border border-purple-100 whitespace-nowrap ml-2">Use Active DB</button>
+        </div>
+      </div>
+
+      <!-- Batch Details Info Box -->
+      <div class="p-3.5 bg-purple-50/70 rounded-2xl border border-purple-100 text-xs space-y-2">
+        <div class="flex items-center justify-between font-bold text-purple-900">
+          <div class="flex items-center gap-1.5">
+            <i class="fa-solid fa-images text-purple-600"></i>
+            <span>Batch Details</span>
+          </div>
+          <span class="bg-purple-200/60 text-purple-800 text-[10px] px-2 py-0.5 rounded-full font-mono">Limit: 1,000 Photos</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-[11px] pt-1">
+          <div class="bg-white/80 p-2 rounded-xl border border-purple-100/60">
+            <div class="text-gray-400 text-[10px]">Transmission</div>
+            <div class="font-bold text-gray-800">Base64 Encoded</div>
+          </div>
+          <div class="bg-white/80 p-2 rounded-xl border border-purple-100/60">
+            <div class="text-gray-400 text-[10px]">Sorting</div>
+            <div class="font-bold text-gray-800">Newest Photos First</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2 pt-2">
+        <button onclick="closeModal('fetch-images-modal')" class="flex-1 py-2.5 px-4 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition-colors">
+          Cancel
+        </button>
+        <button id="start-fetch-images-btn" onclick="startFetchingDeviceImages()" class="flex-1 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-500 hover:from-purple-700 hover:to-pink-600 text-white font-extrabold text-xs shadow-md shadow-purple-500/25 flex items-center justify-center gap-2 transition-all active:scale-95">
+          <i class="fa-solid fa-play text-xs"></i>
+          <span>Start</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10. Fullscreen Image Lightbox Modal -->
+  <div id="image-lightbox-modal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex flex-col justify-between hidden p-3 sm:p-6 animate-in fade-in duration-200">
+    <!-- Lightbox Header -->
+    <div class="flex items-center justify-between text-white z-10 pt-2">
+      <div class="flex items-center gap-3">
+        <button onclick="closeModal('image-lightbox-modal')" class="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+        <div>
+          <div id="lightbox-image-name" class="font-bold text-sm text-white max-w-[200px] sm:max-w-md truncate">Image</div>
+          <div id="lightbox-image-info" class="text-xs text-gray-300 font-mono">0 of 0</div>
+        </div>
+      </div>
+
+      <!-- Top Actions: Copy Base64, Download, Delete -->
+      <div class="flex items-center gap-2">
+        <button onclick="copyCurrentLightboxBase64()" class="px-3 py-2 rounded-2xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors" title="Copy Base64">
+          <i class="fa-regular fa-copy text-xs"></i>
+          <span class="hidden sm:inline">Copy Base64</span>
+        </button>
+        <button onclick="downloadCurrentLightboxImage()" class="px-3 py-2 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-md transition-colors" title="Download">
+          <i class="fa-solid fa-download text-xs"></i>
+          <span class="hidden sm:inline">Download</span>
+        </button>
+        <button onclick="deleteCurrentLightboxImage()" class="w-9 h-9 rounded-2xl bg-rose-500/20 hover:bg-rose-500/40 text-rose-400 flex items-center justify-center transition-colors" title="Delete Image">
+          <i class="fa-regular fa-trash-can text-xs"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Image with Prev / Next Navigation -->
+    <div class="relative flex-1 flex items-center justify-center my-3 overflow-hidden select-none">
+      <!-- Prev Button -->
+      <button onclick="prevLightboxImage()" class="absolute left-2 sm:left-4 z-10 w-11 h-11 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-sm transition-all" title="Previous Image">
+        <i class="fa-solid fa-chevron-left text-sm"></i>
+      </button>
+
+      <!-- The Fullscreen Image -->
+      <img id="lightbox-img" src="" alt="Device Image Preview" class="max-h-[75vh] max-w-full rounded-2xl object-contain shadow-2xl transition-transform duration-200">
+
+      <!-- Next Button -->
+      <button onclick="nextLightboxImage()" class="absolute right-2 sm:right-4 z-10 w-11 h-11 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-sm transition-all" title="Next Image">
+        <i class="fa-solid fa-chevron-right text-sm"></i>
+      </button>
+    </div>
+
+    <!-- Footer Controls -->
+    <div class="flex items-center justify-between text-xs text-gray-400 px-2 pb-2 z-10">
+      <span id="lightbox-image-size" class="font-mono">--</span>
+      <span class="text-[11px] text-gray-400">Tap outside or press ESC / Back to close</span>
+      <span id="lightbox-image-date" class="font-mono">--</span>
+    </div>
+  </div>
+
+  <!-- 11. Password Auth Overlay Lock Screen -->
+  <div id="password-auth-overlay" style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#020617;" class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/95 backdrop-blur-md transition-opacity duration-300">
+    <div class="w-full max-w-md mx-4 p-6 bg-slate-900/95 backdrop-blur-xl rounded-2xl border border-slate-800 shadow-2xl text-center relative overflow-hidden">
+      <!-- Glowing background accent -->
+      <div class="absolute -top-24 -left-24 w-48 h-48 bg-purple-500/20 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -right-24 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="relative z-10">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-purple-500/30">
+          <i class="fa-solid fa-lock text-2xl text-white"></i>
+        </div>
+
+        <h2 class="text-2xl font-bold text-white mb-1">Admin Access Verification</h2>
+        <p class="text-xs text-slate-400 mb-6">Enter password created in Master Admin to unlock</p>
+
+        <div class="space-y-4 text-left">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Access Password / Token</label>
+            <div class="relative">
+              <input type="password" id="auth-password-input" class="w-full bg-slate-900/80 border border-slate-700/80 rounded-xl px-4 py-3 pl-11 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all" placeholder="Enter password (e.g. 1234)" autocomplete="off">
+              <i class="fa-solid fa-key absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 text-sm"></i>
+            </div>
+          </div>
+
+          <div id="auth-status-msg" class="hidden text-xs py-2.5 px-3.5 rounded-xl flex items-center gap-2 font-medium"></div>
+
+          <button id="btn-submit-password" type="button" onclick="verifyAdminPassword()" class="w-full py-3.5 px-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-sm font-semibold rounded-xl shadow-lg shadow-purple-600/30 active:scale-[0.99] transition-all flex items-center justify-center gap-2">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span id="btn-submit-password-text">Unlock Admin Panel</span>
+          </button>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-slate-800/80 text-[11px] text-slate-500 flex items-center justify-between">
+          <span>Spider-Man</span>
+          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Protected</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic Scripts -->
+  <script src="js/firebase-config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

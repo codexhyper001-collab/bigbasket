@@ -1,0 +1,5 @@
+# ==============================================================================
+# Cloudflare Pages SPA (Single Page Application) Redirect & Rewrite Rules
+# ==============================================================================
+# Ensures page refreshes and direct URL navigation cleanly load index.html with HTTP 200
+/*    /index.html   200
